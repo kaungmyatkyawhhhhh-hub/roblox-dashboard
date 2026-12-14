@@ -28,6 +28,8 @@ The Studio tab shows what Claude Code and Codex on your computer are working on 
 
 `tools/ai-feed.js` reads the logs both tools keep on the computer (`~/.claude/projects`, `~/.codex/sessions`) and pushes one file, `ai.json`, to the `ai` branch with the computer's own git login, every 5 minutes. On the computer, ask Claude Code to: *download `tools/ai-feed.js` and run `node ai-feed.js install`*. `node ai-feed.js preview` prints what would be published; `node ai-feed.js uninstall` stops it. Settings are in `~/.roblox-dashboard-ai/config.json`; `"projects": { "GymArc": "GYM ARC" }` renames a project folder.
 
+It also publishes the latest images each agent worked with in the last day (Roblox Studio and Blender screenshots, renders, images it opened or you pasted), up to 4 per session and 16 in all, shrunk to at most 1280 px. They show on the desk monitors on the Studio floor and in **Live screens** (click for the full image and the session's earlier ones).
+
 The dashboard is public: messages are shortened and anything that looks like a key, token or password is replaced with `[hidden]`, but everything else in them is readable by anyone with the link.
 
 ### All-ages eligibility

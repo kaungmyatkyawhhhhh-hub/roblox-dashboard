@@ -22,6 +22,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const crypto = require('crypto');
 
 const HOME = os.homedir();
 const DIR = path.join(HOME, '.roblox-dashboard-ai');
@@ -33,6 +34,9 @@ const KEEP_DAYS = 30;            // usage history
 const SESSION_DAYS = 7;          // sessions listed
 const ACTIVE_MS = 10 * 60000;    // "working now" if anything happened in the last 10 minutes
 const TASK_NAME = 'Roblox dashboard AI feed';
+const SHOTS_PER_SESSION = 4;     // latest screenshots/renders kept per session
+const SHOTS_TOTAL = 16;
+const SHOT_DAYS = 1;             // only from sessions active in the last day
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -83,6 +87,30 @@ function recentFiles(dir, test, since) {
   walk(dir);
   return out;
 }
+// Images the agents saw: tool results (Roblox Studio / Blender screenshots, renders,
+// image files they opened) and images pasted into the chat. Kept per session, newest last.
+function addShot(s, t, media, data, caption) {
+  if (!data || data.length < 2000) return;
+  (s.shots ||= []).push({ t, media: media || 'image/png', data, caption: caption || null });
+  if (s.shots.length > SHOTS_PER_SESSION) s.shots.shift();
+}
+function imagesIn(content) {
+  const out = [];
+  const walk = (c) => {
+    if (!c) return;
+    if (Array.isArray(c)) { c.forEach(walk); return; }
+    if (typeof c === 'object') {
+      if (c.type === 'image' && c.source && c.source.data) out.push({ media: c.source.media_type, data: c.source.data });
+      else if ((c.type === 'input_image' || c.type === 'image_url') && (c.image_url || c.url)) {
+        const u = typeof c.image_url === 'string' ? c.image_url : (c.image_url && c.image_url.url) || c.url;
+        const m = /^data:(image\/[\w+.-]+);base64,(.+)$/.exec(u || '');
+        if (m) out.push({ media: m[1], data: m[2] });
+      } else if (c.content) walk(c.content);
+    }
+  };
+  walk(content);
+  return out;
+}
 function bump(days, t, fields) {
   const k = dayKey(t);
   const d = (days[k] ||= { date: k, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, turns: 0 });
@@ -105,7 +133,7 @@ function readClaude(cfg, now) {
       if (e.uuid) uuidToSession.set(e.uuid, sid);
       if (!t) continue;
       const s = sessions.get(sid) || {};
-      if (!s.id) Object.assign(s, { id: sid, tool: 'claude', startedAt: t, messages: [], tokens: 0, tasks: [], subs: new Map() });
+      if (!s.id) Object.assign(s, { id: sid, tool: 'claude', startedAt: t, messages: [], tokens: 0, tasks: [], subs: new Map(), calls: new Map() });
       if (!s.lastAt || t - s.lastAt > ACTIVE_MS) s.busySince = t;   // a new stretch of work
       s.lastAt = Math.max(s.lastAt || 0, t);
       if (e.cwd) s.project = projectName(e.cwd, cfg);
@@ -132,6 +160,7 @@ function readClaude(cfg, now) {
           const text = msg.content.filter((c) => c.type === 'text').map((c) => c.text).join(' ');
           if (text.trim()) s.messages.push({ role: 'assistant', t, text: clean(text) });
           if (doing) s.doing = doing;
+          for (const c of msg.content) if (c.type === 'tool_use' && c.id) s.calls.set(c.id, c.name === 'Read' && c.input && c.input.file_path ? `Opened ${c.input.file_path.split(/[\\/]/).pop()}` : friendly(clean(`${c.name}${c.input && c.input.description ? `: ${c.input.description}` : ''}`, 90)));
           // Subagents this session started (the Task/Agent tool), to name their desks.
           for (const c of msg.content) if (c.type === 'tool_use' && /^(Task|Agent)$/.test(c.name) && c.input) s.tasks.push({ t, name: clean(c.input.description || c.input.subagent_type || 'Subagent', 60), type: c.input.subagent_type || null });
         }
@@ -139,6 +168,13 @@ function readClaude(cfg, now) {
         subOf(s, e, file, t);
       } else if (e.type === 'user' && !e.isMeta) {
         const c = msg.content;
+        if (now - t <= SHOT_DAYS * DAY && Array.isArray(c)) {
+          for (const block of c) {
+            const imgs = imagesIn(block.type === 'tool_result' ? block.content : block.type === 'image' ? [block] : null);
+            const caption = block.type === 'tool_result' ? s.calls.get(block.tool_use_id) : 'Image you shared';
+            for (const im of imgs) addShot(s, t, im.media, im.data, caption);
+          }
+        }
         const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join(' ') : '';
         if (text.trim() && !/^\s*</.test(text)) {   // skip tool results and slash-command wrappers
           const tx = clean(text);
@@ -159,7 +195,7 @@ function readClaude(cfg, now) {
       const tk = best >= 0 ? free.splice(best, 1)[0] : null;
       return { name: tk ? tk.name : x.name || 'Subagent', type: tk && tk.type, startedAt: x.startedAt, lastAt: x.lastAt, doing: friendly(x.doing) || null };
     });
-    delete s.subs; delete s.tasks;
+    delete s.subs; delete s.tasks; delete s.calls;
   }
   return { days, models, sessions: [...sessions.values()].filter((s) => s.id) };
 }
@@ -214,6 +250,8 @@ function readCodex(cfg, now) {
           const pr = win(rl.primary), se = win(rl.secondary);
           if (pr || se) limits = { at: t, primary: pr, secondary: se };
         }
+      } else if (t && now - t <= SHOT_DAYS * DAY && (p.content || p.output) && /input_image|image_url/.test(JSON.stringify(p.content || p.output).slice(0, 4000))) {
+        for (const im of imagesIn(p.content || p.output)) addShot(s, t, im.media, im.data, p.role === 'user' ? 'Image you shared' : 'Screenshot');
       } else if (type === 'user_message' && p.message) {
         s.messages.push({ role: 'user', t, text: clean(p.message) });
         if (!s.firstPrompt && !notATask(clean(p.message))) s.firstPrompt = clean(p.message, 120);
@@ -231,6 +269,7 @@ function readCodex(cfg, now) {
 
 function build(cfg) {
   const now = Date.now();
+  const files = {};   // name -> Buffer, published next to ai.json
   const claude = readClaude(cfg, now);
   const codex = readCodex(cfg, now);
   const sessions = [...claude.sessions, ...codex.sessions]
@@ -250,8 +289,21 @@ function build(cfg) {
         tokens: s.tokens,
         messages: msgs.slice(-4),
         subagents: (s.subagents || []).filter((x) => now - x.lastAt <= DAY).slice(-12).map((x) => ({ ...x, active: now - x.lastAt < ACTIVE_MS })),
+        shots: (s.shots || []).map((x) => ({ ...x })),
       };
     });
+  // Newest screenshots first across sessions, capped; each becomes shots/<hash>.<ext>.
+  const all = sessions.flatMap((x) => x.shots.map((sh) => ({ x, sh }))).sort((a, b) => b.sh.t - a.sh.t);
+  const keep = new Set(all.slice(0, SHOTS_TOTAL).map((a) => a.sh));
+  for (const x of sessions) {
+    x.shots = x.shots.filter((sh) => keep.has(sh)).map((sh) => {
+      const img = shrink(Buffer.from(sh.data, 'base64'), sh.media);
+      if (!img) return null;
+      const name = `shots/${crypto.createHash('sha1').update(img.buf).digest('hex').slice(0, 16)}.${img.ext}`;
+      files[name] = img.buf;
+      return { file: name, t: sh.t, caption: sh.caption };
+    }).filter(Boolean);
+  }
   const days = (d) => Object.values(d).filter((x) => now - Date.parse(x.date) <= KEEP_DAYS * DAY).sort((a, b) => a.date.localeCompare(b.date));
   return {
     generatedAt: now,
@@ -259,7 +311,33 @@ function build(cfg) {
     claude: { days: days(claude.days), models: claude.models },
     codex: { days: days(codex.days), models: codex.models, limits: codex.limits },
     sessions,
+    files,
   };
+}
+
+// Make a screenshot small enough to publish: on Windows, resize to at most 1280 px wide
+// as JPEG with the built-in System.Drawing; elsewhere ImageMagick if it's there.
+// Images that are still over 900 KB are skipped.
+function shrink(buf, media) {
+  const ext0 = /jpe?g/.test(media) ? 'jpg' : /webp/.test(media) ? 'webp' : 'png';
+  if (buf.length <= 350 * 1024) return { buf, ext: ext0 };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-shot-'));
+  const src = path.join(tmp, `in.${ext0}`), dst = path.join(tmp, 'out.jpg');
+  try {
+    fs.writeFileSync(src, buf);
+    if (process.platform === 'win32' && ext0 !== 'webp') {
+      const ps = `Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile('${src}'); $w=[Math]::Min(1280,$i.Width); $h=[int]($i.Height*$w/$i.Width); $b=New-Object System.Drawing.Bitmap $w,$h; $g=[System.Drawing.Graphics]::FromImage($b); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($i,0,0,$w,$h); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),[long]80; $b.Save('${dst}',$c,$p); $g.Dispose(); $b.Dispose(); $i.Dispose()`;
+      execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore', timeout: 30000 });
+    } else {
+      execFileSync('convert', [src, '-resize', '1280x1280>', '-quality', '80', dst], { stdio: 'ignore', timeout: 30000 });
+    }
+    const out = fs.readFileSync(dst);
+    return out.length <= 900 * 1024 ? { buf: out, ext: 'jpg' } : null;
+  } catch {
+    return buf.length <= 900 * 1024 ? { buf, ext: ext0 } : null;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // Push ai.json as the only file of the `ai` branch (replaced each time, so the branch
@@ -267,11 +345,13 @@ function build(cfg) {
 function publish(cfg, data) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-feed-'));
   try {
-    fs.writeFileSync(path.join(tmp, 'ai.json'), JSON.stringify(data));
+    const { files = {}, ...json } = data;
+    fs.writeFileSync(path.join(tmp, 'ai.json'), JSON.stringify(json));
+    for (const [name, buf] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(tmp, name)), { recursive: true }); fs.writeFileSync(path.join(tmp, name), buf); }
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
     const git = (...a) => execFileSync('git', a, { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'] });
     git('init', '-q', '-b', 'ai');
-    git('add', 'ai.json');
+    git('add', '-A');
     git('-c', 'user.name=ai-feed', '-c', 'user.email=ai-feed@users.noreply.github.com', 'commit', '-qm', 'Update AI activity');
     git('push', '-qf', cfg.remote || `https://github.com/${cfg.repo || DEFAULT_REPO}.git`, 'ai');
   } finally {
@@ -316,7 +396,7 @@ async function main() {
   const cmd = process.argv[2];
   fs.mkdirSync(DIR, { recursive: true });
   const cfg = { repo: DEFAULT_REPO, projects: {}, ...readJson(CONFIG, {}) };
-  if (cmd === 'preview') { console.log(JSON.stringify(build(cfg), null, 2)); return; }
+  if (cmd === 'preview') { const { files, ...d } = build(cfg); console.log(JSON.stringify({ ...d, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, `${Math.round(v.length / 1024)} KB`])) }, null, 2)); return; }
   if (cmd === 'uninstall') { schedule(false); console.log('Stopped. Nothing more will be published.'); return; }
   if (cmd === 'install') {
     if (path.resolve(__filename) !== path.resolve(SELF)) fs.copyFileSync(__filename, SELF);

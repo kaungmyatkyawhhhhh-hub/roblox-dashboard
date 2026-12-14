@@ -1442,7 +1442,10 @@
   .desk-tip em { font-style: normal; color: var(--ink-3); }
   .tip-meta { font-size: 11px; color: var(--ink-3); }
   .tip-said { color: var(--ink); border-left: 2px solid var(--line); padding-left: 8px; }
-  .desk:hover .desk-tip, .desk:focus-visible .desk-tip { opacity: 1; transform: translate(-50%, 0); }
+  .desk-tip { display: none; }
+  .desk:hover .desk-tip, .desk:focus-visible .desk-tip { display: grid; opacity: 1; transform: translate(-50%, 0); animation: tipIn .15s ease-out; }
+  @keyframes tipIn { from { opacity: 0; transform: translate(-50%, -4px); } }
+  @media (max-width: 720px) { .desk-tip { position: fixed; left: 50%; top: auto; bottom: 16px; width: calc(100vw - 32px); max-width: none; } }
   .floor-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--ink-3); }
   .floor-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 22px 18px; padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel-2) 85%, transparent); font-size: 12.5px; color: var(--ink-2); }
   .floor-bar b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -1451,6 +1454,37 @@
   .fb-sep { width: 1px; height: 14px; background: var(--line); }
   @media (max-width: 720px) { .floor { padding: 12px; } .floor-head { padding: 16px 14px 4px; } .floor-bar { margin: 0 12px 14px; border-radius: 16px; } .fb-sep { display: none; } }
   @media (prefers-reduced-motion: reduce) { .room, .desk-svg .code rect, .agent, .room-glass { animation: none !important; } }
+  /* ================= Live screens ================= */
+  .screens-panel[hidden] { display: none; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; padding: 4px 16px 16px; }
+  .screen-card { position: relative; display: block; width: 100%; height: auto; min-width: 0; padding: 0; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); cursor: zoom-in; text-align: left; color: #fff; transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s; }
+  .screen-card:hover { transform: translateY(-2px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / .9); }
+  .screen-card.live { border-color: color-mix(in srgb, var(--ink) 40%, var(--line)); box-shadow: 0 0 34px -12px var(--glow); }
+  .screen-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.16,1,.3,1); }
+  .screen-card:hover img { transform: scale(1.03); }
+  .screen-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .35), transparent 30%, transparent 55%, rgb(0 0 0 / .78)); pointer-events: none; }
+  .sc-top, .sc-bottom { position: absolute; left: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; align-items: center; }
+  .sc-top { top: 12px; }
+  .sc-top .ai-tool { background: rgb(0 0 0 / .45); color: #fff; border-color: rgb(255 255 255 / .25); backdrop-filter: blur(6px); }
+  .sc-live { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: #fff; color: #000; font-weight: 700; }
+  .sc-live i { width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; animation: aipulse 1.2s ease-in-out infinite; }
+  .sc-count { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgb(0 0 0 / .45); border: 1px solid rgb(255 255 255 / .2); }
+  .sc-bottom { bottom: 12px; display: grid; gap: 2px; }
+  .sc-bottom b { font-size: 14px; }
+  .sc-bottom span { font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-bottom em { font-style: normal; font-size: 11px; opacity: .65; }
+  .lightbox { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: 1fr auto; gap: 14px; padding: 48px 24px 20px; background: rgb(0 0 0 / .86); backdrop-filter: blur(8px); }
+  .lightbox[hidden] { display: none; }
+  .lightbox figure { margin: 0; display: grid; place-items: center; gap: 12px; min-height: 0; }
+  .lightbox figure img { max-width: 100%; max-height: calc(100vh - 220px); border-radius: 12px; box-shadow: 0 30px 80px -30px #000; }
+  .lightbox figcaption { color: #ddd; font-size: 13px; text-align: center; }
+  .lb-close { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; border-radius: 50%; padding: 0; background: rgb(255 255 255 / .1); color: #fff; border-color: rgb(255 255 255 / .2); }
+  .lb-strip { display: flex; gap: 8px; justify-content: center; overflow-x: auto; }
+  .lb-strip button { padding: 0; width: 96px; height: 60px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; opacity: .6; flex: none; background: none; }
+  .lb-strip button.on { border-color: #fff; opacity: 1; }
+  .lb-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .desk.has-shot { cursor: zoom-in; }
+  .desk-svg .shot { opacity: .95; }
 </style>
 </head>
 <body class="intro-hold">
@@ -1738,6 +1772,11 @@
       <div class="floor" id="floor"></div>
       <div class="floor-bar" id="floor-bar"></div>
     </section>
+    <section class="panel screens-panel" id="screens-panel" hidden>
+      <div class="panel-head"><h2>Live screens</h2><span class="meta">What the agents are looking at · Studio captures, renders, images</span></div>
+      <div class="screens" id="screens"></div>
+    </section>
+    <div class="lightbox" id="lightbox" hidden><button type="button" class="lb-close" data-lb-close aria-label="Close">✕</button><figure><img id="lb-img" alt=""><figcaption id="lb-cap"></figcaption></figure><div class="lb-strip" id="lb-strip"></div></div>
     <section class="panel">
       <div class="panel-head"><h2>Working on right now</h2><span class="meta">Details</span></div>
       <div class="ai-now" id="ai-now"></div>
@@ -5148,6 +5187,7 @@ const durText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return 
 function renderStudio() {
   if (!$('ai-now')) return;
   renderFloor();
+  renderScreens();
   const now = Date.now();
   const fresh = ai && now - ai.generatedAt < 15 * 60000;
   const sessions = (ai && ai.sessions) || [];
@@ -5213,11 +5253,12 @@ const GLYPH = {
   codex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10l-2 2 2 2M15 10l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 // A desk seen at a slight angle: monitor with a screen that "types" while the agent works.
-const deskSvg = (state, i) => `<svg class="desk-svg" viewBox="0 0 120 70" aria-hidden="true">
+const deskSvg = (state, i, shot) => `<svg class="desk-svg" viewBox="0 0 120 70" aria-hidden="true">
   <defs><linearGradient id="dg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
   <rect x="6" y="50" width="108" height="10" rx="3" fill="url(#dg${i})" stroke="currentColor" stroke-opacity=".22"/>
   <rect x="34" y="8" width="52" height="34" rx="4" class="screen" />
-  <g class="code">${state === 'live' ? [0, 1, 2, 3].map((k) => `<rect x="40" y="${14 + k * 6.5}" height="2.6" rx="1.3" width="${[30, 22, 36, 16][k]}" style="--d:${k * 0.35}s"/>`).join('') : state === 'review' ? '<path d="M51 25l6 6 12-12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M52 25l5 5 10-10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'}</g>
+  ${shot ? `<clipPath id="dc${i}"><rect x="35" y="9" width="50" height="32" rx="3"/></clipPath><image href="${esc(shotUrl(shot))}" x="35" y="9" width="50" height="32" preserveAspectRatio="xMidYMid slice" clip-path="url(#dc${i})" class="shot"/>` : ''}
+  <g class="code"${shot ? ' style="display:none"' : ''}>${state === 'live' ? [0, 1, 2, 3].map((k) => `<rect x="40" y="${14 + k * 6.5}" height="2.6" rx="1.3" width="${[30, 22, 36, 16][k]}" style="--d:${k * 0.35}s"/>`).join('') : state === 'review' ? '<path d="M51 25l6 6 12-12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M52 25l5 5 10-10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'}</g>
   <rect x="56" y="42" width="8" height="8" fill="currentColor" fill-opacity=".18"/>
   <rect x="44" y="53" width="32" height="3" rx="1.5" fill="currentColor" fill-opacity=".25"/>
 </svg>`;
@@ -5230,7 +5271,8 @@ function floorRooms() {
     const r = rooms.get(x.project) || { name: x.project, desks: [], lastAt: 0 };
     const st = (t) => (fresh && now - t < 10 * 60000 ? 'live' : now - t < 2 * 3600000 ? 'review' : 'done');
     const lead = (r.desks.filter((d) => d.lead).length ? (x.title || 'Session') : 'Lead');
-    r.desks.push({ lead: true, tool: x.tool, role: lead.length > 28 ? `${lead.slice(0, 27)}…` : lead, state: st(x.lastAt), since: x.busySince || x.startedAt, lastAt: x.lastAt, title: x.title, doing: niceDoing(x.doing), task: x.task, said: ((x.messages || []).slice().reverse().find((m) => m.role === 'assistant') || {}).text, model: x.model });
+    const lastShot = x.shots && x.shots.length ? x.shots[x.shots.length - 1].file : null;
+    r.desks.push({ shot: lastShot, lead: true, tool: x.tool, role: lead.length > 28 ? `${lead.slice(0, 27)}…` : lead, state: st(x.lastAt), since: x.busySince || x.startedAt, lastAt: x.lastAt, title: x.title, doing: niceDoing(x.doing), task: x.task, said: ((x.messages || []).slice().reverse().find((m) => m.role === 'assistant') || {}).text, model: x.model });
     for (const a of x.subagents || []) r.desks.push({ tool: x.tool, role: a.name.length > 28 ? `${a.name.slice(0, 27)}…` : a.name, state: st(a.lastAt), since: a.startedAt, lastAt: a.lastAt, title: a.name, doing: niceDoing(a.doing), sub: true, parent: x.title });
     r.lastAt = Math.max(r.lastAt, x.lastAt);
     rooms.set(x.project, r);
@@ -5255,8 +5297,8 @@ function renderFloor() {
       <header><span class="room-no">${String(ri + 1).padStart(2, '0')}</span><b>${esc(r.name)}</b><span class="room-state ${r.state}">${r.state === 'live' ? '<i></i>' : r.state === 'review' ? '◆' : '✓'} ${label[r.state]}</span></header>
       <div class="room-glass"><span>${esc(strip)}</span></div>
       <div class="desks">${desks.map((d) => `
-        <div class="desk ${d.state}${d.sub ? ' sub' : ''}" tabindex="0" data-desk="${di++}">
-          ${deskSvg(d.state, di)}
+        <div class="desk ${d.state}${d.sub ? ' sub' : ''}${d.shot ? ' has-shot' : ''}" tabindex="0" data-desk="${di++}"${d.shot ? ` data-desk-shot="${esc(d.shot)}"` : ''}>
+          ${deskSvg(d.state, di, d.shot)}
           <span class="agent ${d.tool}">${GLYPH[d.tool] || ''}</span>
           <span class="desk-label">${d.state === 'live' ? '<i class="live-dot"></i>' : d.state === 'review' ? '◆' : '✓'} ${esc(d.role)}</span>
           ${d.state === 'live' ? `<span class="desk-time" data-since="${d.since}">${clock(Date.now() - d.since)}</span>` : ''}
@@ -5280,6 +5322,55 @@ document.addEventListener('click', (e) => {
   const f = e.target.closest('[data-floor]');
   if (f) { floorFilter = f.dataset.floor; store('rgo.floor', floorFilter); renderFloor(); }
 });
+
+// ---- Live screens: the latest images each agent worked with ----
+const shotUrl = (f) => { const u = aiUrl(); return u.endsWith('ai.json') ? u.slice(0, -'ai.json'.length) + f : f; };
+let lbList = [], lbAt = 0;
+function renderScreens() {
+  if (!$('screens')) return;
+  const now = Date.now(), fresh = ai && now - ai.generatedAt < 15 * 60000;
+  const withShots = ((ai && ai.sessions) || []).filter((x) => x.shots && x.shots.length).sort((a, b) => b.shots[b.shots.length - 1].t - a.shots[a.shots.length - 1].t);
+  $('screens-panel').hidden = !withShots.length;
+  $('screens').innerHTML = withShots.slice(0, 8).map((x, i) => {
+    const sh = x.shots[x.shots.length - 1];
+    const live = fresh && now - x.lastAt < 10 * 60000;
+    return `<button type="button" class="screen-card${live ? ' live' : ''}" data-shots="${i}">
+      <img src="${esc(shotUrl(sh.file))}" alt="${esc(sh.caption || x.title)}" loading="lazy">
+      <span class="sc-top"><span class="ai-tool ${x.tool}">${toolName[x.tool]}</span>${live ? '<span class="sc-live"><i></i>Live</span>' : ''}${x.shots.length > 1 ? `<span class="sc-count">${x.shots.length}</span>` : ''}</span>
+      <span class="sc-bottom"><b>${esc(x.project)}</b><span>${esc(sh.caption || x.title)}</span><em>${agoText(sh.t)}</em></span>
+    </button>`;
+  }).join('');
+  renderScreens.list = withShots;
+}
+function openShots(x, at) {
+  lbList = x.shots.map((sh) => ({ ...sh, project: x.project, title: x.title }));
+  lbAt = at == null ? lbList.length - 1 : at;
+  $('lightbox').hidden = false;
+  showShot();
+}
+function showShot() {
+  const sh = lbList[lbAt];
+  if (!sh) return;
+  $('lb-img').src = shotUrl(sh.file);
+  $('lb-cap').innerHTML = `<b>${esc(sh.project)}</b> · ${esc(sh.caption || sh.title)} · <span class="faint">${agoText(sh.t)}</span>`;
+  $('lb-strip').innerHTML = lbList.length > 1 ? lbList.map((s2, i) => `<button type="button" class="${i === lbAt ? 'on' : ''}" data-lb-at="${i}"><img src="${esc(shotUrl(s2.file))}" alt=""></button>`).join('') : '';
+}
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-shots]');
+  if (c) { openShots(renderScreens.list[Number(c.dataset.shots)]); return; }
+  const d = e.target.closest('[data-desk-shot]');
+  if (d) { const x = ((ai && ai.sessions) || []).find((s2) => s2.shots && s2.shots.some((sh) => sh.file === d.dataset.deskShot)); if (x) openShots(x); return; }
+  const at = e.target.closest('[data-lb-at]');
+  if (at) { lbAt = Number(at.dataset.lbAt); showShot(); return; }
+  if (e.target.closest('[data-lb-close]') || e.target.id === 'lightbox') $('lightbox').hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (!$('lightbox') || $('lightbox').hidden) return;
+  if (e.key === 'Escape') $('lightbox').hidden = true;
+  if (e.key === 'ArrowRight' && lbAt < lbList.length - 1) { lbAt++; showShot(); }
+  if (e.key === 'ArrowLeft' && lbAt > 0) { lbAt--; showShot(); }
+  e.stopPropagation();
+}, true);
 
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
