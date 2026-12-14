@@ -53,8 +53,16 @@ function clean(text, max = 400) {
 const projectName = (cwd, cfg) => {
   if (!cwd) return 'Unknown';
   const base = cwd.split(/[\\/]/).filter(Boolean).pop() || cwd;
-  return (cfg.projects && (cfg.projects[base] || cfg.projects[cwd])) || base;
+  const named = cfg.projects && (cfg.projects[base] || cfg.projects[cwd]);
+  if (named) return named;
+  // The desktop app's throwaway folders (scratch-2026-11-23-6f7675) aren't projects.
+  if (/^scratch-\d{4}-\d{2}-\d{2}-[0-9a-f]+$/i.test(base)) return 'Quick tasks';
+  return base;
 };
+// Prompts that aren't a real request: resumed-session summaries, wrappers, tiny replies.
+// "mcp__Roblox_Studio__execute_luau: x" -> "Roblox Studio · execute luau: x"
+const friendly = (d) => d && d.replace(/^mcp__([^_]+(?:_[^_]+)*?)__([\w-]+)/, (_, srv, fn) => `${srv.replace(/_/g, ' ')} · ${fn.replace(/_/g, ' ')}`);
+const notATask = (t) => !t || t.length < 12 || /^(this session is being continued|caveat:|\[request interrupted|<)/i.test(t);
 
 function* lines(file) {
   let text;
@@ -85,14 +93,19 @@ function bump(days, t, fields) {
 function readClaude(cfg, now) {
   const root = path.join(HOME, '.claude', 'projects');
   const days = {}, models = {}, sessions = new Map(), seenMsg = new Set();
+  const uuidToSession = new Map(), summaries = [];
   for (const file of recentFiles(root, (n) => n.endsWith('.jsonl'), now - KEEP_DAYS * DAY)) {
     for (const e of lines(file)) {
       const t = Date.parse(e.timestamp);
       const sid = e.sessionId || path.basename(file, '.jsonl');
-      if (e.type === 'summary' && e.summary) { const s = sessions.get(sid); if (s) s.title = clean(e.summary, 120); else sessions.set(sid, { title: clean(e.summary, 120) }); continue; }
+      if (e.type === 'summary' && e.summary) { summaries.push(e); continue; }
+      if ((e.type === 'custom-title' || e.type === 'ai-title') && (e.customTitle || e.title || e.aiTitle)) {
+        const s0 = sessions.get(sid) || {}; s0.title = clean(e.customTitle || e.title || e.aiTitle, 120); sessions.set(sid, s0); continue;
+      }
+      if (e.uuid) uuidToSession.set(e.uuid, sid);
       if (!t) continue;
       const s = sessions.get(sid) || {};
-      if (!s.id) Object.assign(s, { id: sid, tool: 'claude', startedAt: t, messages: [], tokens: 0 });
+      if (!s.id) Object.assign(s, { id: sid, tool: 'claude', startedAt: t, messages: [], tokens: 0, tasks: [], subs: new Map() });
       if (!s.lastAt || t - s.lastAt > ACTIVE_MS) s.busySince = t;   // a new stretch of work
       s.lastAt = Math.max(s.lastAt || 0, t);
       if (e.cwd) s.project = projectName(e.cwd, cfg);
@@ -110,23 +123,57 @@ function readClaude(cfg, now) {
           s.tokens += (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0);
           if (msg.model) s.model = msg.model;
         }
-        if (!e.isSidechain && Array.isArray(msg.content)) {
+        const tool = Array.isArray(msg.content) && msg.content.find((c) => c.type === 'tool_use');
+        const doing = tool ? clean(`${tool.name}${tool.input && (tool.input.description || tool.input.file_path || tool.input.command) ? `: ${tool.input.description || tool.input.file_path || tool.input.command}` : ''}`, 120) : null;
+        if (e.isSidechain) {
+          const sub = subOf(s, e, file, t);
+          if (doing) sub.doing = doing;
+        } else if (Array.isArray(msg.content)) {
           const text = msg.content.filter((c) => c.type === 'text').map((c) => c.text).join(' ');
           if (text.trim()) s.messages.push({ role: 'assistant', t, text: clean(text) });
-          const tool = msg.content.find((c) => c.type === 'tool_use');
-          if (tool) s.doing = clean(`${tool.name}${tool.input && (tool.input.description || tool.input.file_path || tool.input.command) ? `: ${tool.input.description || tool.input.file_path || tool.input.command}` : ''}`, 120);
+          if (doing) s.doing = doing;
+          // Subagents this session started (the Task/Agent tool), to name their desks.
+          for (const c of msg.content) if (c.type === 'tool_use' && /^(Task|Agent)$/.test(c.name) && c.input) s.tasks.push({ t, name: clean(c.input.description || c.input.subagent_type || 'Subagent', 60), type: c.input.subagent_type || null });
         }
-      } else if (e.type === 'user' && !e.isSidechain && !e.isMeta) {
+      } else if (e.type === 'user' && e.isSidechain) {
+        subOf(s, e, file, t);
+      } else if (e.type === 'user' && !e.isMeta) {
         const c = msg.content;
         const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join(' ') : '';
         if (text.trim() && !/^\s*</.test(text)) {   // skip tool results and slash-command wrappers
-          s.messages.push({ role: 'user', t, text: clean(text) });
-          if (!s.firstPrompt) s.firstPrompt = clean(text, 120);
+          const tx = clean(text);
+          if (!/^this session is being continued/i.test(tx)) s.messages.push({ role: 'user', t, text: tx });
+          if (!s.firstPrompt && !notATask(tx)) s.firstPrompt = clean(text, 120);
         }
       }
     }
   }
+  for (const e of summaries) { const s = sessions.get(uuidToSession.get(e.leafUuid)); if (s && !s.title) s.title = clean(e.summary, 120); }
+  // Name each subagent after the Task call that started it (the nearest one before it).
+  for (const s of sessions.values()) {
+    if (!s.subs) continue;
+    const free = [...s.tasks];
+    s.subagents = [...s.subs.values()].sort((a, b) => a.startedAt - b.startedAt).map((x) => {
+      let best = -1;
+      free.forEach((tk, i) => { if (tk.t <= x.startedAt + 5000 && (best < 0 || tk.t > free[best].t)) best = i; });
+      const tk = best >= 0 ? free.splice(best, 1)[0] : null;
+      return { name: tk ? tk.name : x.name || 'Subagent', type: tk && tk.type, startedAt: x.startedAt, lastAt: x.lastAt, doing: friendly(x.doing) || null };
+    });
+    delete s.subs; delete s.tasks;
+  }
   return { days, models, sessions: [...sessions.values()].filter((s) => s.id) };
+}
+function subOf(s, e, file, t) {
+  const key = e.agentId || (/[\\/]subagents[\\/]/.test(file) ? path.basename(file) : 'side');
+  let x = s.subs.get(key);
+  if (!x) {
+    const c = e.message && e.message.content;
+    const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter((y) => y.type === 'text').map((y) => y.text).join(' ') : '';
+    x = { startedAt: t, lastAt: t, name: text ? clean(text, 50) : null };
+    s.subs.set(key, x);
+  }
+  x.lastAt = Math.max(x.lastAt, t);
+  return x;
 }
 
 // ---- Codex ----
@@ -161,14 +208,15 @@ function readCodex(cfg, now) {
           s.tokens += (use.input_tokens || 0) + (use.output_tokens || 0);
           if (s.model) models[s.model] = (models[s.model] || 0) + (use.input_tokens || 0) + (use.output_tokens || 0);
         }
-        const rl = p.rate_limits;
+        const rl = p.rate_limits || info.rate_limits;
         if (rl && t && (!limits || t >= limits.at)) {
-          const win = (w) => w && { usedPercent: w.used_percent, windowMinutes: w.window_minutes, resetsAt: w.resets_at ? w.resets_at * (w.resets_at < 1e12 ? 1000 : 1) : w.resets_in_seconds != null ? t + w.resets_in_seconds * 1000 : null };
-          limits = { at: t, primary: win(rl.primary), secondary: win(rl.secondary) };
+          const win = (w) => w && w.used_percent != null && { usedPercent: w.used_percent, windowMinutes: w.window_minutes || w.window_duration_mins || null, resetsAt: w.resets_at ? (typeof w.resets_at === 'string' ? Date.parse(w.resets_at) : w.resets_at * (w.resets_at < 1e12 ? 1000 : 1)) : w.resets_in_seconds != null ? t + w.resets_in_seconds * 1000 : null };
+          const pr = win(rl.primary), se = win(rl.secondary);
+          if (pr || se) limits = { at: t, primary: pr, secondary: se };
         }
       } else if (type === 'user_message' && p.message) {
         s.messages.push({ role: 'user', t, text: clean(p.message) });
-        if (!s.firstPrompt) s.firstPrompt = clean(p.message, 120);
+        if (!s.firstPrompt && !notATask(clean(p.message))) s.firstPrompt = clean(p.message, 120);
       } else if (type === 'agent_message' && p.message) {
         s.messages.push({ role: 'assistant', t, text: clean(p.message) });
       } else if (type === 'function_call' || type === 'local_shell_call' || type === 'exec_command_begin') {
@@ -192,15 +240,16 @@ function build(cfg) {
     .map((s) => {
       // Messages from both tools are interleaved per session; keep the last few.
       const msgs = s.messages.sort((a, b) => a.t - b.t);
-      const lastUser = [...msgs].reverse().find((m) => m.role === 'user');
+      const lastUser = [...msgs].reverse().find((m) => m.role === 'user' && !notATask(m.text));
       return {
         tool: s.tool, project: s.project || 'Unknown', branch: s.branch || null, model: s.model || null,
-        title: s.title || s.firstPrompt || 'Untitled session',
+        title: s.title || s.firstPrompt || (lastUser && lastUser.text.slice(0, 120)) || 'Untitled session',
         task: lastUser ? lastUser.text.slice(0, 160) : null,
-        doing: s.doing || null,
+        doing: friendly(s.doing) || null,
         startedAt: s.startedAt, busySince: s.busySince || s.startedAt, lastAt: s.lastAt, active: now - s.lastAt < ACTIVE_MS,
         tokens: s.tokens,
         messages: msgs.slice(-4),
+        subagents: (s.subagents || []).filter((x) => now - x.lastAt <= DAY).slice(-12).map((x) => ({ ...x, active: now - x.lastAt < ACTIVE_MS })),
       };
     });
   const days = (d) => Object.values(d).filter((x) => now - Date.parse(x.date) <= KEEP_DAYS * DAY).sort((a, b) => a.date.localeCompare(b.date));
@@ -248,7 +297,22 @@ function schedule(on) {
   }
 }
 
-function main() {
+// Keep the installed copy current: once an hour, fetch the helper from the repository's
+// main branch and replace this file if it changed (used from the next run on).
+async function selfUpdate(cfg) {
+  const stamp = path.join(DIR, 'last-update-check');
+  try { if (Date.now() - fs.statSync(stamp).mtimeMs < 3600000) return; } catch {}
+  fs.writeFileSync(stamp, '');
+  try {
+    const res = await fetch(`https://raw.githubusercontent.com/${cfg.repo || DEFAULT_REPO}/main/tools/ai-feed.js`, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return;
+    const code = await res.text();
+    if (!code.startsWith('#!/usr/bin/env node') || !code.includes('Roblox dashboard AI feed')) return;
+    if (code !== fs.readFileSync(SELF, 'utf8')) fs.writeFileSync(SELF, code);
+  } catch {}
+}
+
+async function main() {
   const cmd = process.argv[2];
   fs.mkdirSync(DIR, { recursive: true });
   const cfg = { repo: DEFAULT_REPO, projects: {}, ...readJson(CONFIG, {}) };
@@ -270,6 +334,7 @@ function main() {
     return;
   }
   publish(cfg, build(cfg));
+  if (path.resolve(__filename) === path.resolve(SELF)) await selfUpdate(cfg);
 }
 
-try { main(); } catch (e) { console.error(`ai-feed: ${String(e.stderr || e.message).trim()}`); process.exitCode = 1; }
+main().catch((e) => { console.error(`ai-feed: ${String(e.stderr || e.message).trim()}`); process.exitCode = 1; });

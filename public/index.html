@@ -1395,6 +1395,62 @@
   .ai-cmd button { height: 30px; font-size: 12px; flex: none; }
   .ai-setup[hidden] { display: none; }
   @media (max-width: 720px) { .ai-row { flex-wrap: wrap; } .ai-row-title { flex-basis: 100%; white-space: normal; } }
+  /* ================= Studio floor ================= */
+  .floor-panel { padding: 0; position: relative; }
+  .floor-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 20px 22px 6px; flex-wrap: wrap; }
+  .floor-head h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.02em; }
+  .floor { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 16px; padding: 14px 22px 22px;
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.2px); background-size: 22px 22px; background-position: 11px 11px; }
+  .room { position: relative; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent)); box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 20px 40px -24px rgb(0 0 0 / .7); padding: 14px 14px 12px; animation: roomIn .6s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--ri) * 60ms); }
+  @keyframes roomIn { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+  .room.live { border-color: color-mix(in srgb, var(--ink) 38%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 0 40px -12px var(--glow), 0 20px 40px -24px rgb(0 0 0 / .7); }
+  .room header { display: flex; align-items: center; gap: 10px; font-size: 13.5px; position: relative; z-index: 1; }
+  .room header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; }
+  .room-no { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--ink-3); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-soft); }
+  .room-state { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .room-state.live { color: var(--ink); }
+  .room-state.live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px var(--glow); animation: aipulse 1.2s ease-in-out infinite; }
+  .room-state.review { color: var(--ink-2); }
+  .room-glass { position: absolute; left: 14px; right: 14px; top: 44px; height: 34px; display: flex; align-items: center; padding: 0 12px; font-size: 11.5px; color: var(--ink-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; border-radius: 10px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 7%, transparent) 30%, transparent 60%, color-mix(in srgb, var(--ink) 5%, transparent) 85%, transparent), linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent); border: 1px solid var(--line-soft); }
+  .room-glass span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room.live .room-glass { color: var(--ink-2); }
+  .room.live .room-glass { background-size: 200% 100%, auto; animation: glassSweep 6s linear infinite; }
+  @keyframes glassSweep { to { background-position: -200% 0, 0 0; } }
+  .desks { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 50px; }
+  .desk { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 8px 9px; border-radius: 14px; border: 1px solid var(--line-soft); background: color-mix(in srgb, var(--ink) 3%, transparent); color: var(--ink-2); outline: none; transition: border-color .2s, background .2s, transform .2s; }
+  .desk:hover, .desk:focus-visible { border-color: var(--line); background: color-mix(in srgb, var(--ink) 6%, transparent); transform: translateY(-1px); z-index: 5; }
+  .desk.live { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 30%, var(--line-soft)); }
+  .desk.done { color: var(--ink-3); }
+  .desk.sub { background: transparent; border-style: dashed; }
+  .desk-svg { width: 100%; max-width: 112px; height: auto; display: block; }
+  .desk-svg .screen { fill: color-mix(in srgb, var(--bg) 70%, transparent); stroke: currentColor; stroke-opacity: .35; }
+  .desk.live .desk-svg .screen { fill: color-mix(in srgb, var(--ink) 9%, var(--bg)); stroke-opacity: .7; filter: drop-shadow(0 0 6px var(--glow)); }
+  .desk-svg .code rect { fill: currentColor; opacity: .75; transform-origin: 40px 0; animation: typing 2.4s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes typing { 0% { transform: scaleX(0); opacity: 0; } 35%, 80% { transform: scaleX(1); opacity: .8; } 100% { transform: scaleX(1); opacity: 0; } }
+  .agent { position: absolute; top: 46%; left: 50%; transform: translate(-50%, -10%); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); color: currentColor; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .8); }
+  .agent svg { width: 14px; height: 14px; }
+  .agent.claude { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .desk.done .agent.claude { opacity: .55; }
+  .desk.live .agent { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent), 0 0 18px var(--glow); animation: agentBob 2.8s ease-in-out infinite; }
+  @keyframes agentBob { 50% { transform: translate(-50%, -16%); } }
+  .desk-label { font-size: 11.5px; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 8px; display: inline-flex; align-items: center; gap: 5px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px var(--glow); animation: aipulse 1.2s ease-in-out infinite; flex: none; }
+  .desk-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--ink-3); }
+  .desk.more { place-items: center; font-size: 12px; color: var(--ink-3); border-style: dashed; min-height: 90px; }
+  .desk-tip { position: absolute; left: 50%; top: calc(100% + 8px); transform: translate(-50%, -4px); width: max-content; max-width: min(300px, 80vw); display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 40px -12px rgb(0 0 0 / .8); font-size: 12px; line-height: 1.45; color: var(--ink-2); text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20; }
+  .desk-tip b { color: var(--ink); font-size: 12.5px; }
+  .desk-tip em { font-style: normal; color: var(--ink-3); }
+  .tip-meta { font-size: 11px; color: var(--ink-3); }
+  .tip-said { color: var(--ink); border-left: 2px solid var(--line); padding-left: 8px; }
+  .desk:hover .desk-tip, .desk:focus-visible .desk-tip { opacity: 1; transform: translate(-50%, 0); }
+  .floor-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--ink-3); }
+  .floor-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 22px 18px; padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel-2) 85%, transparent); font-size: 12.5px; color: var(--ink-2); }
+  .floor-bar b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .fb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+  .fb-dot.on { background: var(--ink); box-shadow: 0 0 10px var(--glow); animation: aipulse 1.2s ease-in-out infinite; }
+  .fb-sep { width: 1px; height: 14px; background: var(--line); }
+  @media (max-width: 720px) { .floor { padding: 12px; } .floor-head { padding: 16px 14px 4px; } .floor-bar { margin: 0 12px 14px; border-radius: 16px; } .fb-sep { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .room, .desk-svg .code rect, .agent, .room-glass { animation: none !important; } }
 </style>
 </head>
 <body class="intro-hold">
@@ -1674,8 +1730,16 @@
     </div>
   </div>
   <div class="view" data-view="studio" hidden>
+    <section class="panel floor-panel">
+      <div class="floor-head">
+        <div><h2>Studio floor</h2><span class="meta" id="ai-meta"></span></div>
+        <div class="floor-tools"><div class="seg" id="floor-filter"><button type="button" data-floor="all" aria-pressed="true">All rooms</button><button type="button" data-floor="live" aria-pressed="false">Working now</button></div></div>
+      </div>
+      <div class="floor" id="floor"></div>
+      <div class="floor-bar" id="floor-bar"></div>
+    </section>
     <section class="panel">
-      <div class="panel-head"><h2>Working on right now</h2><span class="meta" id="ai-meta"></span></div>
+      <div class="panel-head"><h2>Working on right now</h2><span class="meta">Details</span></div>
       <div class="ai-now" id="ai-now"></div>
     </section>
     <section class="kpis ai-kpis" id="ai-kpis"></section>
@@ -5083,6 +5147,7 @@ const tokFmt = (v) => compact.format(Math.round(v || 0));
 const durText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`; };
 function renderStudio() {
   if (!$('ai-now')) return;
+  renderFloor();
   const now = Date.now();
   const fresh = ai && now - ai.generatedAt < 15 * 60000;
   const sessions = (ai && ai.sessions) || [];
@@ -5096,7 +5161,7 @@ function renderStudio() {
       <div class="ai-top"><span class="ai-tool ${x.tool}">${toolName[x.tool] || x.tool}</span><b>${esc(x.project)}</b><span class="faint">working for ${durText(now - (x.busySince || x.startedAt))}</span><span class="ai-pulse" aria-hidden="true"></span></div>
       <div class="ai-title">${esc(x.title)}</div>
       ${x.task && x.task !== x.title ? `<div class="ai-task"><span class="faint">Latest ask:</span> ${esc(x.task)}</div>` : ''}
-      ${x.doing ? `<div class="ai-doing faint">Now: ${esc(x.doing)}</div>` : ''}
+      ${x.doing ? `<div class="ai-doing faint">Now: ${esc(niceDoing(x.doing))}</div>` : ''}
       ${(() => { const m = [...(x.messages || [])].reverse().find((mm) => mm.role === 'assistant'); return m ? `<div class="ai-said">“${esc(m.text)}”</div>` : ''; })()}
     </div>`).join('') : `<p class="faint ai-idle">${!ai ? 'Nothing yet. Connect your PC below.' : fresh ? 'No AI agent is working right now.' : 'Your PC hasn’t sent an update in a while (it may be off or asleep).'}</p>`;
 
@@ -5139,6 +5204,81 @@ document.addEventListener('click', (e) => {
   const li = e.target.closest('[data-ai]');
   if (li) { const i = Number(li.dataset.ai); aiOpen.has(i) ? aiOpen.delete(i) : aiOpen.add(i); renderStudio(); }
   if (e.target.closest('#ai-copy')) navigator.clipboard?.writeText($('ai-cmd').textContent).then(() => { $('ai-copy').textContent = 'Copied'; setTimeout(() => { $('ai-copy').textContent = 'Copy'; }, 1500); }).catch(() => {});
+});
+
+// ---- Studio floor: one room per project, one desk per agent (session or subagent) ----
+let floorFilter = load('rgo.floor') || 'all';
+const GLYPH = {
+  claude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  codex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10l-2 2 2 2M15 10l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+// A desk seen at a slight angle: monitor with a screen that "types" while the agent works.
+const deskSvg = (state, i) => `<svg class="desk-svg" viewBox="0 0 120 70" aria-hidden="true">
+  <defs><linearGradient id="dg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
+  <rect x="6" y="50" width="108" height="10" rx="3" fill="url(#dg${i})" stroke="currentColor" stroke-opacity=".22"/>
+  <rect x="34" y="8" width="52" height="34" rx="4" class="screen" />
+  <g class="code">${state === 'live' ? [0, 1, 2, 3].map((k) => `<rect x="40" y="${14 + k * 6.5}" height="2.6" rx="1.3" width="${[30, 22, 36, 16][k]}" style="--d:${k * 0.35}s"/>`).join('') : state === 'review' ? '<path d="M51 25l6 6 12-12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M52 25l5 5 10-10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'}</g>
+  <rect x="56" y="42" width="8" height="8" fill="currentColor" fill-opacity=".18"/>
+  <rect x="44" y="53" width="32" height="3" rx="1.5" fill="currentColor" fill-opacity=".25"/>
+</svg>`;
+const niceDoing = (d) => d && d.replace(/^mcp__([^_]+(?:_[^_]+)*?)__([\w-]+)/, (_, srv, fn) => `${srv.replace(/_/g, ' ')} · ${fn.replace(/_/g, ' ')}`);
+function floorRooms() {
+  const now = Date.now(), fresh = ai && now - ai.generatedAt < 15 * 60000;
+  const rooms = new Map();
+  for (const x of (ai && ai.sessions) || []) {
+    if (now - x.lastAt > 3 * DAY) continue;
+    const r = rooms.get(x.project) || { name: x.project, desks: [], lastAt: 0 };
+    const st = (t) => (fresh && now - t < 10 * 60000 ? 'live' : now - t < 2 * 3600000 ? 'review' : 'done');
+    const lead = (r.desks.filter((d) => d.lead).length ? (x.title || 'Session') : 'Lead');
+    r.desks.push({ lead: true, tool: x.tool, role: lead.length > 28 ? `${lead.slice(0, 27)}…` : lead, state: st(x.lastAt), since: x.busySince || x.startedAt, lastAt: x.lastAt, title: x.title, doing: niceDoing(x.doing), task: x.task, said: ((x.messages || []).slice().reverse().find((m) => m.role === 'assistant') || {}).text, model: x.model });
+    for (const a of x.subagents || []) r.desks.push({ tool: x.tool, role: a.name.length > 28 ? `${a.name.slice(0, 27)}…` : a.name, state: st(a.lastAt), since: a.startedAt, lastAt: a.lastAt, title: a.name, doing: niceDoing(a.doing), sub: true, parent: x.title });
+    r.lastAt = Math.max(r.lastAt, x.lastAt);
+    rooms.set(x.project, r);
+  }
+  return [...rooms.values()].map((r) => ({ ...r, state: r.desks.some((d) => d.state === 'live') ? 'live' : r.desks.some((d) => d.state === 'review') ? 'review' : 'done' }))
+    .sort((a, b) => ({ live: 0, review: 1, done: 2 }[a.state] - { live: 0, review: 1, done: 2 }[b.state]) || b.lastAt - a.lastAt);
+}
+const clock = (ms) => { const s0 = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s0 / 3600), m = Math.floor((s0 % 3600) / 60), sec = s0 % 60; return h ? `${h}h ${m}m ${String(sec).padStart(2, '0')}s` : `${m}m ${String(sec).padStart(2, '0')}s`; };
+function renderFloor() {
+  if (!$('floor')) return;
+  const rooms = floorRooms();
+  const shown = floorFilter === 'live' ? rooms.filter((r) => r.state === 'live') : rooms;
+  document.querySelectorAll('[data-floor]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.floor === floorFilter));
+  const label = { live: 'Working', review: 'Review', done: 'Done' };
+  let di = 0;
+  $('floor').innerHTML = shown.length ? shown.map((r, ri) => {
+    const cap = r.state === 'done' ? 4 : 8;   // finished rooms fold down
+    const desks = r.desks.slice(0, cap);
+    const now0 = r.desks.find((d) => d.state === 'live' && d.doing) || r.desks.find((d) => d.doing) || r.desks[0];
+    const strip = r.state === 'live' ? (now0 && now0.doing ? `Now · ${now0.doing}` : 'Working') : `Last active ${agoText(r.lastAt)}`;
+    return `<section class="room ${r.state}" style="--ri:${ri}">
+      <header><span class="room-no">${String(ri + 1).padStart(2, '0')}</span><b>${esc(r.name)}</b><span class="room-state ${r.state}">${r.state === 'live' ? '<i></i>' : r.state === 'review' ? '◆' : '✓'} ${label[r.state]}</span></header>
+      <div class="room-glass"><span>${esc(strip)}</span></div>
+      <div class="desks">${desks.map((d) => `
+        <div class="desk ${d.state}${d.sub ? ' sub' : ''}" tabindex="0" data-desk="${di++}">
+          ${deskSvg(d.state, di)}
+          <span class="agent ${d.tool}">${GLYPH[d.tool] || ''}</span>
+          <span class="desk-label">${d.state === 'live' ? '<i class="live-dot"></i>' : d.state === 'review' ? '◆' : '✓'} ${esc(d.role)}</span>
+          ${d.state === 'live' ? `<span class="desk-time" data-since="${d.since}">${clock(Date.now() - d.since)}</span>` : ''}
+          <div class="desk-tip" role="tooltip"><b>${esc(d.sub ? d.title : d.title || d.role)}</b>
+            <span class="tip-meta">${d.tool === 'codex' ? 'Codex' : 'Claude Code'}${d.sub ? ' · subagent' : ''}${d.model ? ` · ${esc(d.model)}` : ''} · ${d.state === 'live' ? 'working now' : `${label[d.state].toLowerCase()} · ${agoText(d.lastAt)}`}</span>
+            ${d.task && !d.sub ? `<span><em>Asked:</em> ${esc(d.task)}</span>` : ''}${d.sub && d.parent ? `<span><em>For:</em> ${esc(d.parent)}</span>` : ''}
+            ${d.doing ? `<span><em>Doing:</em> ${esc(d.doing)}</span>` : ''}${d.said ? `<span class="tip-said">“${esc(d.said.slice(0, 220))}”</span>` : ''}</div>
+        </div>`).join('')}${r.desks.length > cap ? `<div class="desk more">+${r.desks.length - cap} more</div>` : ''}</div>
+    </section>`;
+  }).join('') : `<div class="floor-empty">${!ai ? 'Connect your PC to fill the floor.' : floorFilter === 'live' ? 'Nobody is working right now.' : 'No activity in the last 3 days.'}</div>`;
+  const live = rooms.flatMap((r) => r.desks).filter((d) => d.state === 'live');
+  const longest = live.length ? Math.min(...live.map((d) => d.since)) : null;
+  $('floor-bar').innerHTML = `<span class="fb-dot ${live.length ? 'on' : ''}"></span>${live.length ? `<span><b>${live.length}</b> agent${live.length === 1 ? '' : 's'} working in <b>${new Set(rooms.filter((r) => r.state === 'live').map((r) => r.name)).size}</b> room${rooms.filter((r) => r.state === 'live').length === 1 ? '' : 's'}</span><span class="fb-sep"></span><span>Working for <b data-since="${longest}">${clock(Date.now() - longest)}</b></span>` : '<span>All desks quiet</span>'}<span class="fb-sep"></span><span>${rooms.reduce((t, r) => t + r.desks.length, 0)} desks · ${rooms.length} rooms · last 3 days</span>`;
+}
+// Live timers tick every second while the Studio tab is on screen.
+setInterval(() => {
+  if (view !== 'studio' || document.hidden) return;
+  document.querySelectorAll('[data-since]').forEach((el) => { el.textContent = clock(Date.now() - Number(el.dataset.since)); });
+}, 1000);
+document.addEventListener('click', (e) => {
+  const f = e.target.closest('[data-floor]');
+  if (f) { floorFilter = f.dataset.floor; store('rgo.floor', floorFilter); renderFloor(); }
 });
 
 let resizeTimer;
