@@ -22,6 +22,14 @@ GitHub only runs scheduled workflows when it has capacity, and on quiet reposito
 2. Cloudflare → the worker → Settings → Variables and Secrets → add a secret `GITHUB_TOKEN` with that token. Deploy the latest `worker/worker.js`.
 3. Worker → Settings → Triggers → Cron Triggers → add `*/5 * * * *`.
 
+### Studio tab: Claude Code and Codex activity
+
+The Studio tab shows what Claude Code and Codex on your computer are working on right now (project, session title, latest request, current step, latest reply), tokens used per day, Codex's usage-limit windows, and every session from the last 7 days with its last few messages.
+
+`tools/ai-feed.js` reads the logs both tools keep on the computer (`~/.claude/projects`, `~/.codex/sessions`) and pushes one file, `ai.json`, to the `ai` branch with the computer's own git login, every 5 minutes. On the computer, ask Claude Code to: *download `tools/ai-feed.js` and run `node ai-feed.js install`*. `node ai-feed.js preview` prints what would be published; `node ai-feed.js uninstall` stops it. Settings are in `~/.roblox-dashboard-ai/config.json`; `"projects": { "GymArc": "GYM ARC" }` renames a project folder.
+
+The dashboard is public: messages are shortened and anything that looks like a key, token or password is replaced with `[hidden]`, but everything else in them is readable by anyone with the link.
+
 ### All-ages eligibility
 
 Roblox Kids and Select (all-ages audiences) need 250 highly engaged players per game in a 60-day window. Roblox shows that count only in Creator Hub, with no API, so the game drawer and the Reports tab let you type in the number you see there; the dashboard keeps each entry (in that browser) and shows progress and the pace toward the target. To show a count to everyone, add it to `config.json`: `"allAges": { "<universe id>": { "count": 120, "at": "2026-10-20" } }`. Change the target with `"allAgesTarget"` if Roblox changes it.

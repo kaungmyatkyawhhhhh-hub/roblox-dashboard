@@ -1361,6 +1361,40 @@
   .demo-bar { position: fixed; z-index: 10000; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 8px 16px; border-radius: 99px; background: #ff3b30; color: #fff; font-size: 12.5px; box-shadow: 0 8px 30px -6px rgb(255 59 48 / .6); white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
   .demo-bar a { color: #fff; font-weight: 600; text-decoration: underline; }
   html.demo body::after { content: "DEMO DATA  DEMO DATA  DEMO DATA  DEMO DATA  DEMO DATA  DEMO DATA  DEMO DATA  DEMO DATA"; position: fixed; inset: -50%; z-index: 9999; pointer-events: none; display: flex; align-items: center; justify-content: center; transform: rotate(-24deg); font: 800 64px/1.6 Inter, system-ui, sans-serif; letter-spacing: .08em; color: rgb(255 59 48 / .07); white-space: pre-wrap; word-spacing: 40px; text-align: center; }
+  /* ================= Studio tab ================= */
+  .tabs button { position: relative; }
+  .studio-dot { position: absolute; top: 6px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 8px var(--glow); animation: aipulse 1.4s ease-in-out infinite; }
+  .studio-dot[hidden] { display: none; }
+  @keyframes aipulse { 50% { opacity: .3; } }
+  .ai-now { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 12px; padding: 4px 16px 16px; }
+  .ai-card { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); min-width: 0; }
+  .ai-top { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+  .ai-top .faint { font-size: 12px; }
+  .ai-pulse { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px var(--glow); animation: aipulse 1.4s ease-in-out infinite; flex: none; }
+  .ai-tool { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); flex: none; }
+  .ai-tool.claude { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .ai-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .ai-task, .ai-doing { font-size: 12.5px; overflow-wrap: anywhere; }
+  .ai-said { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; border-left: 2px solid var(--line); padding-left: 10px; overflow-wrap: anywhere; }
+  .ai-idle { padding: 4px 0 6px; }
+  .ai-limits { display: grid; gap: 12px; padding: 4px 22px 6px; }
+  .ai-limit { display: grid; gap: 6px; font-size: 12.5px; }
+  .ai-sessions { list-style: none; margin: 0; padding: 4px 12px 12px; display: grid; gap: 2px; }
+  .ai-sessions li { padding: 9px 8px; border-radius: 10px; cursor: pointer; border-top: 1px solid var(--line-soft); }
+  .ai-sessions li:first-child { border-top: 0; }
+  .ai-sessions li:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .ai-row { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+  .ai-row b { flex: none; }
+  .ai-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+  .ai-row .faint { flex: none; font-size: 12px; }
+  .ai-msgs { display: grid; gap: 6px; margin: 10px 0 2px; padding-left: 12px; border-left: 2px solid var(--line); }
+  .ai-msg { font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .ai-msg .faint { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+  .ai-cmd { display: flex; gap: 8px; align-items: flex-start; margin: 4px 16px 16px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-soft); }
+  .ai-cmd code { flex: 1; min-width: 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .ai-cmd button { height: 30px; font-size: 12px; flex: none; }
+  .ai-setup[hidden] { display: none; }
+  @media (max-width: 720px) { .ai-row { flex-wrap: wrap; } .ai-row-title { flex-basis: 100%; white-space: normal; } }
 </style>
 </head>
 <body class="intro-hold">
@@ -1386,7 +1420,7 @@
 <canvas class="eq-bottom" id="eq-bottom" aria-hidden="true"></canvas>
 <header class="bar">
   <div class="brand"><span class="mark"></span><a class="who-bar" id="owner-link" target="_blank" rel="noopener"><img id="avatar" alt="" hidden><b id="owner">Experience Overview</b><span id="owner-sub"></span></a></div>
-  <nav class="tabs" aria-label="Views"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="money" aria-pressed="false">Monetization</button><button type="button" data-tab="compare" aria-pressed="false">Compare</button><button type="button" data-tab="reports" aria-pressed="false">Reports</button></nav>
+  <nav class="tabs" aria-label="Views"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="money" aria-pressed="false">Monetization</button><button type="button" data-tab="compare" aria-pressed="false">Compare</button><button type="button" data-tab="reports" aria-pressed="false">Reports</button><button type="button" data-tab="studio" aria-pressed="false">Studio<i class="studio-dot" id="studio-dot" hidden></i></button></nav>
   <span class="spacer"></span>
   <form id="form">
     <div class="field"><label for="user">Creator</label><input id="user" placeholder="Username or ID" autocomplete="off"></div>
@@ -1638,6 +1672,26 @@
         </div>
       </section>
     </div>
+  </div>
+  <div class="view" data-view="studio" hidden>
+    <section class="panel">
+      <div class="panel-head"><h2>Working on right now</h2><span class="meta" id="ai-meta"></span></div>
+      <div class="ai-now" id="ai-now"></div>
+    </section>
+    <section class="kpis ai-kpis" id="ai-kpis"></section>
+    <div class="row-m">
+      <section class="panel"><div class="panel-head"><h2>Claude Code</h2><span class="meta">Tokens per day · last 14 days</span></div><div class="chart-wrap" id="ai-claude-chart"></div></section>
+      <section class="panel"><div class="panel-head"><h2>Codex</h2><span class="meta">Tokens per day · usage limits</span></div><div class="ai-limits" id="ai-limits"></div><div class="chart-wrap" id="ai-codex-chart"></div></section>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>Recent sessions</h2><span class="meta">Last 7 days · click one to read it</span></div>
+      <ul class="ai-sessions" id="ai-sessions"></ul>
+    </section>
+    <section class="panel ai-setup" id="ai-setup" hidden>
+      <div class="panel-head"><h2>Connect your PC</h2></div>
+      <p class="est-note">Usage and live work come from Claude Code and Codex on your computer. Open Claude Code there and send it:</p>
+      <div class="ai-cmd"><code id="ai-cmd">Download https://raw.githubusercontent.com/kaungmyatkyawhhhhh-hub/roblox-dashboard/main/tools/ai-feed.js and run: node ai-feed.js install</code><button type="button" id="ai-copy">Copy</button></div>
+    </section>
   </div>
 </template>
 
@@ -2296,9 +2350,9 @@ function roundTop(x, y, w, h, r) {
 }
 
 // Stacked daily bars. bars: [{ t, partial, parts: [{ name, color, v }] }]
-function barChart(box, bars, { height = 200, label = '', xLabel = (b) => dayFmt.format(b.t), tipTitle = null, unit = 'Visits', sign = '+' } = {}) {
+function barChart(box, bars, { height = 200, label = '', xLabel = (b) => dayFmt.format(b.t), tipTitle = null, unit = 'Visits', sign = '+', empty = 'No visits recorded yet. Daily bars appear as visits come in.' } = {}) {
   const totals = bars.map((b) => b.parts.reduce((s, p) => s + p.v, 0));
-  if (!bars.length || totals.every((v) => !v)) { box.innerHTML = `<div class="empty">No visits recorded yet. Daily bars appear as visits come in.</div>`; return; }
+  if (!bars.length || totals.every((v) => !v)) { box.innerHTML = `<div class="empty">${empty}</div>`; return; }
   const W = Math.max(260, box.clientWidth - 44), H = height;
   const m = { l: 40, r: 4, t: 12, b: 28 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -4055,8 +4109,8 @@ const ROBLOX_CUT = 0.3;          // Roblox keeps 30% of game pass and developer 
 const DEVEX_USD = 0.0038;        // Developer Exchange rate, USD per Robux (2025)
 const TIERS = [[1, 25], [26, 50], [51, 100], [101, 250], [251, 500], [501, Infinity]];
 const robux = (v) => `R$ ${fmt.format(Math.round(v))}`;
-const VIEW_HASH = { money: '#monetization', compare: '#compare', reports: '#reports' };
-let view = Object.keys(VIEW_HASH).find((k) => VIEW_HASH[k] === location.hash) || (['money', 'compare', 'reports'].includes(load('rgo.view')) && !location.hash ? load('rgo.view') : 'overview');
+const VIEW_HASH = { money: '#monetization', compare: '#compare', reports: '#reports', studio: '#studio' };
+let view = Object.keys(VIEW_HASH).find((k) => VIEW_HASH[k] === location.hash) || (['money', 'compare', 'reports', 'studio'].includes(load('rgo.view')) && !location.hash ? load('rgo.view') : 'overview');
 let est = { rate: Number(load('rgo.rate')) || 1, avg: Number(load('rgo.avg')) || 0 };
 
 function setView(v) {
@@ -4068,6 +4122,7 @@ function setView(v) {
   if (v === 'money' && data) renderMoney(data.games);
   if (v === 'compare' && data) renderCompare(data.games);
   if (v === 'reports' && data) renderReports(data.games);
+  if (v === 'studio') { renderStudio(); loadAi(); }
   if (v === 'overview' && data) { animateChart = true; render(); }
 }
 
@@ -5011,10 +5066,86 @@ document.addEventListener('keydown', (e) => {
   if (done) e.preventDefault();
 });
 
+// ---- Studio: what Claude Code and Codex are doing (published from the PC by tools/ai-feed.js) ----
+let ai = null, aiTimer = 0, aiOpen = new Set();
+function aiUrl() { const u = statsUrl(); return u ? u.replace('/stats/data.json', '/ai/ai.json') : 'ai.json'; }
+async function loadAi() {
+  clearTimeout(aiTimer);
+  try {
+    const res = await fetch(`${aiUrl()}?t=${Date.now()}`, { cache: 'no-store' });
+    ai = res.ok ? await res.json() : null;
+  } catch { /* keep what we had */ }
+  renderStudio();
+  aiTimer = setTimeout(loadAi, view === 'studio' ? 60000 : 5 * 60000);
+}
+const toolName = { claude: 'Claude Code', codex: 'Codex' };
+const tokFmt = (v) => compact.format(Math.round(v || 0));
+const durText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`; };
+function renderStudio() {
+  if (!$('ai-now')) return;
+  const now = Date.now();
+  const fresh = ai && now - ai.generatedAt < 15 * 60000;
+  const sessions = (ai && ai.sessions) || [];
+  // "Working now" only while the PC is still sending updates.
+  const active = fresh ? sessions.filter((x) => now - x.lastAt < 10 * 60000) : [];
+  $('studio-dot').hidden = !active.length;
+  $('ai-setup').hidden = !!ai;
+  $('ai-meta').textContent = !ai ? 'PC not connected yet' : fresh ? `Live from ${ai.computer} · updated ${ago(ai.generatedAt)}` : `${ai.computer} last sent an update ${ago(ai.generatedAt)}`;
+  $('ai-now').innerHTML = active.length ? active.map((x) => `
+    <div class="ai-card">
+      <div class="ai-top"><span class="ai-tool ${x.tool}">${toolName[x.tool] || x.tool}</span><b>${esc(x.project)}</b><span class="faint">working for ${durText(now - (x.busySince || x.startedAt))}</span><span class="ai-pulse" aria-hidden="true"></span></div>
+      <div class="ai-title">${esc(x.title)}</div>
+      ${x.task && x.task !== x.title ? `<div class="ai-task"><span class="faint">Latest ask:</span> ${esc(x.task)}</div>` : ''}
+      ${x.doing ? `<div class="ai-doing faint">Now: ${esc(x.doing)}</div>` : ''}
+      ${(() => { const m = [...(x.messages || [])].reverse().find((mm) => mm.role === 'assistant'); return m ? `<div class="ai-said">“${esc(m.text)}”</div>` : ''; })()}
+    </div>`).join('') : `<p class="faint ai-idle">${!ai ? 'Nothing yet. Connect your PC below.' : fresh ? 'No AI agent is working right now.' : 'Your PC hasn’t sent an update in a while (it may be off or asleep).'}</p>`;
+
+  const sum = (days, from) => (days || []).filter((d) => Date.parse(d.date) >= from).reduce((t, d) => t + d.input + d.output + d.cacheWrite, 0);
+  const today = dayStart(now);
+  const cd = (ai && ai.claude && ai.claude.days) || [], xd = (ai && ai.codex && ai.codex.days) || [];
+  const projects = new Set(sessions.filter((x) => now - x.lastAt < DAY).map((x) => x.project));
+  $('ai-kpis').innerHTML = [
+    { label: 'Agents working now', value: fmt.format(active.length), sub: active.length ? [...new Set(active.map((x) => x.project))].join(' · ') : 'All quiet' },
+    { label: 'Claude Code today', value: tokFmt(sum(cd, today)), sub: `${tokFmt(sum(cd, now - 7 * DAY))} tokens this week` },
+    { label: 'Codex today', value: tokFmt(sum(xd, today)), sub: `${tokFmt(sum(xd, now - 7 * DAY))} tokens this week` },
+    { label: 'Projects touched today', value: fmt.format(projects.size), sub: [...projects].slice(0, 3).join(' · ') || '—' },
+    { label: 'Sessions this week', value: fmt.format(sessions.length), sub: `${sessions.filter((x) => x.tool === 'claude').length} Claude · ${sessions.filter((x) => x.tool === 'codex').length} Codex` },
+  ].map((t, i) => `<div class="panel kpi" style="--i:${i}"><div class="label">${t.label}</div><div><span class="value num">${t.value}</span></div><div class="sub">${esc(t.sub)}</div></div>`).join('');
+
+  const bars = (days) => {
+    const out = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const r = days.find((x) => x.date === k) || { input: 0, output: 0, cacheWrite: 0 };
+      out.push({ t: d.getTime(), partial: i === 0, parts: [{ name: 'Input', color: cssVar('--series-2'), v: r.input + r.cacheWrite }, { name: 'Output', color: cssVar('--accent'), v: r.output }] });
+    }
+    return out;
+  };
+  barChart($('ai-claude-chart'), bars(cd), { height: 170, label: 'Claude Code tokens per day', unit: 'Tokens', sign: '', empty: 'No Claude Code usage in the last 14 days.' });
+  barChart($('ai-codex-chart'), bars(xd), { height: 150, label: 'Codex tokens per day', unit: 'Tokens', sign: '', empty: 'No Codex usage in the last 14 days.' });
+  const lim = ai && ai.codex && ai.codex.limits;
+  const winName = (w) => (w.windowMinutes >= 10000 ? 'Weekly limit' : w.windowMinutes ? `${Math.round(w.windowMinutes / 60)}-hour limit` : 'Limit');
+  $('ai-limits').innerHTML = lim ? [lim.primary, lim.secondary].filter(Boolean).map((w) => `
+    <div class="ai-limit"><div class="ms-top"><span>${winName(w)}</span><span class="num"><b>${Math.round(w.usedPercent)}%</b> used${w.resetsAt && w.resetsAt > now ? ` · resets in ${durText(w.resetsAt - now)}` : ''}</span></div><div class="ms-bar"><i style="--w:${Math.min(100, w.usedPercent)}%"></i></div></div>`).join('') : '';
+
+  $('ai-sessions').innerHTML = sessions.length ? sessions.map((x, i) => `
+    <li class="${aiOpen.has(i) ? 'open' : ''}" data-ai="${i}">
+      <div class="ai-row"><span class="ai-tool ${x.tool}">${toolName[x.tool] || x.tool}</span><b>${esc(x.project)}</b><span class="ai-row-title">${esc(x.title)}</span><span class="faint">${tokFmt(x.tokens)} tokens · ${now - x.lastAt < 10 * 60000 && fresh ? 'working now' : agoText(x.lastAt)}</span></div>
+      ${aiOpen.has(i) ? `<div class="ai-msgs">${(x.messages || []).map((m) => `<div class="ai-msg ${m.role}"><span class="faint">${m.role === 'user' ? 'You' : toolName[x.tool]}</span> ${esc(m.text)}</div>`).join('') || '<span class="faint">No messages saved.</span>'}</div>` : ''}
+    </li>`).join('') : '<li class="faint">No sessions in the last 7 days.</li>';
+}
+document.addEventListener('click', (e) => {
+  const li = e.target.closest('[data-ai]');
+  if (li) { const i = Number(li.dataset.ai); aiOpen.has(i) ? aiOpen.delete(i) : aiOpen.add(i); renderStudio(); }
+  if (e.target.closest('#ai-copy')) navigator.clipboard?.writeText($('ai-cmd').textContent).then(() => { $('ai-copy').textContent = 'Copied'; setTimeout(() => { $('ai-copy').textContent = 'Copy'; }, 1500); }).catch(() => {});
+});
+
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 loadStatic().then((ok) => {
+  loadAi();
   if (!ok) return refresh(true);
   const m = location.hash.match(/^#game-(\d+)$/);
   if (m) openGame(m[1], false);
