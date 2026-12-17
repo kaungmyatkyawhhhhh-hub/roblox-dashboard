@@ -6,12 +6,15 @@
 // It reads the logs both tools already keep on this computer
 //   Claude Code: ~/.claude/projects/*/*.jsonl
 //   Codex:       ~/.codex/sessions/**/rollout-*.jsonl
-// and pushes one file, ai.json, to the `ai` branch of the dashboard's repository using
-// this computer's own git login. The dashboard is public, so anything in ai.json can be
-// read by anyone with the link. Messages are shortened and anything that looks like a
-// key, token or password is blanked out first.
+// and pushes ai.json (plus screenshots, plus arc.json for the ARC COMMAND panel) to the
+// `data` branch of a PRIVATE repository with this computer's own git login. The dashboard
+// reads it only through the Cloudflare worker after the password login (worker/worker.js).
+// PRIVATE ONLY: before every push it checks, without logging in, that the target repository
+// is NOT publicly visible, and refuses to publish otherwise. It never publishes to the public
+// dashboard repository, and it does not update itself from the internet.
+// Messages are shortened and anything that looks like a key, token or password is blanked out.
 //
-//   node ai-feed.js install   set up, publish once, then run every 5 minutes
+//   node ai-feed.js install   set up, publish once, then run every minute
 //   node ai-feed.js           publish now (what the schedule runs)
 //   node ai-feed.js preview   print what would be published, publish nothing
 //   node ai-feed.js uninstall stop the schedule
@@ -28,7 +31,9 @@ const HOME = os.homedir();
 const DIR = path.join(HOME, '.roblox-dashboard-ai');
 const CONFIG = path.join(DIR, 'config.json');
 const SELF = path.join(DIR, 'ai-feed.js');
-const DEFAULT_REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard';
+const PUBLIC_REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard';            // never published to
+const PRIVATE_REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard-private';
+const BRANCH = 'data';
 const DAY = 86400000;
 const KEEP_DAYS = 30;            // usage history
 const SESSION_DAYS = 7;          // sessions listed
@@ -342,6 +347,19 @@ function shrink(buf, media) {
 
 // Push ai.json as the only file of the `ai` branch (replaced each time, so the branch
 // never grows), with this computer's git login. Never prompts: a missing login fails.
+async function assertPrivate(repo) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || repo.toLowerCase() === PUBLIC_REPO.toLowerCase()) throw new Error(`refusing to publish to ${repo}`);
+  const res = await fetch(`https://api.github.com/repos/${repo}`, { headers: { 'user-agent': 'ai-feed' }, signal: AbortSignal.timeout(15000) });
+  // Anonymous lookup: a private repository answers 404. Anything else (public, or unknown) -> do not publish.
+  if (res.status !== 404) throw new Error(`refusing to publish: ${repo} is ${res.ok ? 'PUBLIC' : `not verifiably private (HTTP ${res.status})`}`);
+}
+
+function arcSummary(cfg) {
+  const a = cfg.arcSummary;   // local only: { "python": "...python.exe", "script": "C:/ARC-COMMAND-tools/arc_summary.py" }
+  if (!a || !a.python || !a.script) return null;
+  try { return Buffer.from(JSON.stringify(JSON.parse(execFileSync(a.python, [a.script], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] })))); } catch { return null; }
+}
+
 function publish(cfg, data) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-feed-'));
   try {
@@ -350,10 +368,10 @@ function publish(cfg, data) {
     for (const [name, buf] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(tmp, name)), { recursive: true }); fs.writeFileSync(path.join(tmp, name), buf); }
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
     const git = (...a) => execFileSync('git', a, { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    git('init', '-q', '-b', 'ai');
+    git('init', '-q', '-b', BRANCH);
     git('add', '-A');
     git('-c', 'user.name=ai-feed', '-c', 'user.email=ai-feed@users.noreply.github.com', 'commit', '-qm', 'Update AI activity');
-    git('push', '-qf', cfg.remote || `https://github.com/${cfg.repo || DEFAULT_REPO}.git`, 'ai');
+    git('push', '-qf', `https://github.com/${PRIVATE_REPO}.git`, BRANCH);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -366,9 +384,9 @@ function schedule(on) {
     const vbs = path.join(DIR, 'run-hidden.vbs');
     fs.writeFileSync(vbs, `CreateObject("WScript.Shell").Run """${node}"" ""${SELF}""", 0, False\r\n`);
     try { execFileSync('schtasks', ['/Delete', '/F', '/TN', TASK_NAME], { stdio: 'ignore' }); } catch {}
-    if (on) execFileSync('schtasks', ['/Create', '/F', '/SC', 'MINUTE', '/MO', '5', '/TN', TASK_NAME, '/TR', `wscript.exe "${vbs}"`], { stdio: 'inherit' });
+    if (on) execFileSync('schtasks', ['/Create', '/F', '/SC', 'MINUTE', '/MO', '1', '/TN', TASK_NAME, '/TR', `wscript.exe "${vbs}"`], { stdio: 'inherit' });
   } else {
-    const line = `*/5 * * * * "${node}" "${SELF}" >/dev/null 2>&1 # ${TASK_NAME}`;
+    const line = `* * * * * "${node}" "${SELF}" >/dev/null 2>&1 # ${TASK_NAME}`;
     let tab = '';
     try { tab = execFileSync('crontab', ['-l'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch {}
     const kept = tab.split('\n').filter((l) => l && !l.includes(TASK_NAME));
@@ -377,44 +395,32 @@ function schedule(on) {
   }
 }
 
-// Keep the installed copy current: once an hour, fetch the helper from the repository's
-// main branch and replace this file if it changed (used from the next run on).
-async function selfUpdate(cfg) {
-  const stamp = path.join(DIR, 'last-update-check');
-  try { if (Date.now() - fs.statSync(stamp).mtimeMs < 3600000) return; } catch {}
-  fs.writeFileSync(stamp, '');
-  try {
-    const res = await fetch(`https://raw.githubusercontent.com/${cfg.repo || DEFAULT_REPO}/main/tools/ai-feed.js`, { signal: AbortSignal.timeout(15000) });
-    if (!res.ok) return;
-    const code = await res.text();
-    if (!code.startsWith('#!/usr/bin/env node') || !code.includes('Roblox dashboard AI feed')) return;
-    if (code !== fs.readFileSync(SELF, 'utf8')) fs.writeFileSync(SELF, code);
-  } catch {}
-}
+// No self-update: the installed copy changes only when someone installs a new version by hand,
+// so a change in the public repository can never turn public publishing back on.
 
 async function main() {
   const cmd = process.argv[2];
   fs.mkdirSync(DIR, { recursive: true });
-  const cfg = { repo: DEFAULT_REPO, projects: {}, ...readJson(CONFIG, {}) };
+  const cfg = { projects: {}, ...readJson(CONFIG, {}) };
   if (cmd === 'preview') { const { files, ...d } = build(cfg); console.log(JSON.stringify({ ...d, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, `${Math.round(v.length / 1024)} KB`])) }, null, 2)); return; }
   if (cmd === 'uninstall') { schedule(false); console.log('Stopped. Nothing more will be published.'); return; }
   if (cmd === 'install') {
     if (path.resolve(__filename) !== path.resolve(SELF)) fs.copyFileSync(__filename, SELF);
-    if (!fs.existsSync(CONFIG)) fs.writeFileSync(CONFIG, JSON.stringify({ repo: DEFAULT_REPO, projects: {} }, null, 2) + '\n');
+    if (!fs.existsSync(CONFIG)) fs.writeFileSync(CONFIG, JSON.stringify({ projects: {} }, null, 2) + '\n');
     const data = build(cfg);
+    const arc = arcSummary(cfg); if (arc) data.files['arc.json'] = arc;
     console.log(`Found ${data.sessions.length} recent sessions (${data.sessions.filter((s) => s.tool === 'claude').length} Claude Code, ${data.sessions.filter((s) => s.tool === 'codex').length} Codex).`);
-    try { publish(cfg, data); } catch (e) {
-      console.error(`\nCouldn't push to GitHub: ${String(e.stderr || e.message).trim()}`);
-      console.error('Make sure git is logged in to GitHub on this computer (e.g. run: git ls-remote https://github.com/' + cfg.repo + '.git ai) and try again.');
-      process.exitCode = 1;
-      return;
+    schedule(true);   // scheduled even if the first push fails: it starts working once the private repo exists
+    try { await assertPrivate(PRIVATE_REPO); publish(cfg, data); console.log(`\nPublished privately to ${PRIVATE_REPO}.`); } catch (e) {
+      console.error(`\nNot published yet: ${String(e.stderr || e.message).trim()}`);
     }
-    schedule(true);
-    console.log(`\nPublished, and set to update every 5 minutes. Settings: ${CONFIG}`);
+    console.log(`Set to update every minute. Settings: ${CONFIG}`);
     return;
   }
-  publish(cfg, build(cfg));
-  if (path.resolve(__filename) === path.resolve(SELF)) await selfUpdate(cfg);
+  await assertPrivate(PRIVATE_REPO);
+  const data = build(cfg);
+  const arc = arcSummary(cfg); if (arc) data.files['arc.json'] = arc;
+  publish(cfg, data);
 }
 
 main().catch((e) => { console.error(`ai-feed: ${String(e.stderr || e.message).trim()}`); process.exitCode = 1; });

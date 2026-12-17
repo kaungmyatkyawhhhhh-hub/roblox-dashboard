@@ -20,6 +20,101 @@ const ALLOWED_ORIGIN = 'https://kaungmyatkyawhhhhh-hub.github.io';
 
 const REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard';
 
+// ---- Private Studio / ARC COMMAND data (password login) ----
+// The Studio tab's activity data lives in a PRIVATE repository. This worker is the only way to read it:
+// the page signs in with the shared password, gets a short-lived signed session token (kept in page
+// memory only), and sends it as a bearer header. Secrets (set in Cloudflare, never in code):
+//   DASHBOARD_PASSWORD  the shared password
+//   PRIVATE_REPO_TOKEN  fine-grained GitHub token: Contents read-only, only the private repository
+// Sessions are signed with a key derived from both secrets: changing either one signs everyone out.
+const PRIVATE_REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard-private';
+const PRIVATE_BRANCH = 'data';
+const SESSION_MS = 4 * 3600 * 1000;
+const PRIVATE_PATH = /^\/private\/(ai\.json|arc\.json|shots\/[0-9a-f]{16}\.(?:jpg|png|webp))$/;
+const TYPES = { json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const fails = new Map();          // ip -> { n, until }  (best effort: per worker instance)
+let failsAll = { n: 0, until: 0 };
+const revoked = new Set();        // logged-out session signatures (best effort: per worker instance)
+const enc = new TextEncoder();
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sameBytes = (a, b) => { a = new Uint8Array(a); b = new Uint8Array(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+
+function allowedOrigin(env) { return [ALLOWED_ORIGIN, env.TEST_ORIGIN].filter(Boolean); }
+function privHeaders(request, env) {
+  const o = request.headers.get('origin');
+  const h = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
+    'content-security-policy': "default-src 'none'; sandbox", vary: 'origin' };
+  if (o && allowedOrigin(env).includes(o)) h['access-control-allow-origin'] = o;
+  return h;
+}
+function privJson(body, status, request, env) {
+  return new Response(JSON.stringify(body), { status, headers: { ...privHeaders(request, env), 'content-type': 'application/json' } });
+}
+async function sessionKey(env) {
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode(`v1\u0000${env.DASHBOARD_PASSWORD}\u0000${env.PRIVATE_REPO_TOKEN}`));
+  return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function sign(env, payload) { return b64u(await crypto.subtle.sign('HMAC', await sessionKey(env), enc.encode(`session.${payload}`))); }
+async function checkSession(request, env) {
+  const m = /^Bearer ([A-Za-z0-9_-]{8,200})\.([A-Za-z0-9_-]{20,100})$/.exec(request.headers.get('authorization') || '');
+  if (!m || !env.DASHBOARD_PASSWORD || !env.PRIVATE_REPO_TOKEN) return false;
+  if (revoked.has(m[2])) return false;
+  const good = await sign(env, m[1]);
+  if (!sameBytes(enc.encode(good), enc.encode(m[2]))) return false;
+  try { const { exp } = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof exp === 'number' && Date.now() < exp; } catch { return false; }
+}
+
+async function privateRoute(request, env, url) {
+  const origin = request.headers.get('origin');
+  if (origin && !allowedOrigin(env).includes(origin)) return privJson({ error: 'Forbidden' }, 403, request, env);
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: { ...privHeaders(request, env), 'access-control-allow-methods': 'GET, POST',
+      'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '600' } });
+  }
+  if (!env.DASHBOARD_PASSWORD || !env.PRIVATE_REPO_TOKEN) return privJson({ error: 'Login is not set up yet on the worker.' }, 503, request, env);
+
+  if (url.pathname === '/auth/login' && request.method === 'POST') {
+    if (!origin) return privJson({ error: 'Forbidden' }, 403, request, env);
+    const ip = request.headers.get('cf-connecting-ip') || 'unknown', t = Date.now();
+    const f = fails.get(ip);
+    if ((f && f.n >= 5 && t < f.until) || (failsAll.n >= 30 && t < failsAll.until)) {
+      return privJson({ error: 'Too many wrong passwords. Wait 15 minutes.' }, 429, request, env);
+    }
+    let pw = '';
+    try { const b = await request.json(); pw = typeof b.password === 'string' ? b.password.slice(0, 200) : ''; } catch {}
+    const k = await crypto.subtle.importKey('raw', enc.encode('pw-compare'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const ok = sameBytes(await crypto.subtle.sign('HMAC', k, enc.encode(pw)), await crypto.subtle.sign('HMAC', k, enc.encode(env.DASHBOARD_PASSWORD)));
+    if (!ok) {
+      const g = f && t < f.until ? f : { n: 0, until: t + 15 * 60000 };
+      g.n++; fails.set(ip, g);
+      if (t >= failsAll.until) failsAll = { n: 0, until: t + 15 * 60000 };
+      failsAll.n++;
+      await new Promise((r) => setTimeout(r, 600));
+      return privJson({ error: 'Wrong password.' }, 401, request, env);
+    }
+    fails.delete(ip);
+    const exp = t + SESSION_MS;
+    const payload = b64u(enc.encode(JSON.stringify({ exp, n: b64u(crypto.getRandomValues(new Uint8Array(9))) })));
+    return privJson({ token: `${payload}.${await sign(env, payload)}`, exp }, 200, request, env);
+  }
+  if (url.pathname === '/auth/logout' && request.method === 'POST') {
+    const m = /\.([A-Za-z0-9_-]{20,100})$/.exec(request.headers.get('authorization') || '');
+    if (m && await checkSession(request, env)) revoked.add(m[1]);
+    return privJson({ ok: true }, 200, request, env);
+  }
+  const pm = PRIVATE_PATH.exec(url.pathname);
+  if (!pm || request.method !== 'GET') return privJson({ error: 'Not found' }, 404, request, env);
+  if (!(await checkSession(request, env))) return privJson({ error: 'Sign in required' }, 401, request, env);
+  const res = await fetch(`https://api.github.com/repos/${PRIVATE_REPO}/contents/${pm[1]}?ref=${PRIVATE_BRANCH}`, {
+    headers: { authorization: `Bearer ${String(env.PRIVATE_REPO_TOKEN).trim()}`, accept: 'application/vnd.github.raw+json',
+      'x-github-api-version': '2022-11-28', 'user-agent': 'roblox-dashboard-private/1.0' },
+  });
+  if (res.status === 404) return privJson({ error: 'No data yet' }, 404, request, env);
+  if (!res.ok) return privJson({ error: `Private storage returned ${res.status}` }, 502, request, env);
+  const ext = pm[1].split('.').pop();
+  return new Response(res.body, { status: 200, headers: { ...privHeaders(request, env), 'content-type': TYPES[ext] } });
+}
+
 export default {
   // Cron Trigger: start the dashboard updater on GitHub.
   async scheduled(event, env = {}, ctx) {
@@ -38,6 +133,8 @@ export default {
   },
 
   async fetch(request, env = {}, ctx) {
+    const url0 = new URL(request.url);
+    if (url0.pathname.startsWith('/auth/') || url0.pathname.startsWith('/private/')) return privateRoute(request, env, url0);
     const cors = { 'access-control-allow-origin': ALLOWED_ORIGIN, vary: 'origin' };
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });

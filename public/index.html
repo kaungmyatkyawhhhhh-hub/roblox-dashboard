@@ -160,6 +160,30 @@
   .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px 0; flex-wrap: wrap; }
   .panel-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
   .panel-head .meta { color: var(--ink-3); font-size: 12.5px; }
+  .studio-view.locked > :not(#studio-login) { display: none !important; }
+  .studio-view:not(.locked) > #studio-login { display: none; }
+  .studio-login-form { display: flex; gap: 10px; padding: 16px 22px 4px; flex-wrap: wrap; }
+  .studio-login-form input { flex: 1 1 220px; max-width: 360px; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .studio-login-form button, .studio-signout { font: inherit; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink); color: var(--panel); cursor: pointer; }
+  .studio-signout { background: transparent; color: var(--ink-3); padding: 6px 12px; margin-right: 8px; font-size: 12.5px; }
+  #studio-login .est-note { padding: 0 22px 18px; min-height: 1em; }
+  .arc-beats { display: flex; gap: 18px; flex-wrap: wrap; padding: 12px 22px 0; font-size: 12.5px; color: var(--ink-3); }
+  .arc-beats b { color: var(--ink); font-weight: 600; }
+  .arc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; padding: 14px 22px; }
+  .arc-emp { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 5px; font-size: 12.5px; min-width: 0; align-content: start; }
+  .arc-emp .arc-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .arc-emp .arc-top b { font-size: 14px; }
+  .arc-emp .faint, .arc-events .faint { color: var(--ink-3); }
+  .arc-emp .arc-line { overflow-wrap: anywhere; }
+  .arc-state { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+  .arc-state.working { background: var(--accent); color: var(--panel); border-color: transparent; }
+  .arc-state.blocked, .arc-state.unreachable { border-color: currentColor; }
+  .arc-state.unknown { opacity: .6; }
+  .arc-mode { font-size: 11px; color: var(--ink-3); border: 1px dashed var(--line); border-radius: 6px; padding: 1px 6px; }
+  .arc-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; padding: 0 22px 20px; }
+  .arc-lists h3 { font-size: 13px; margin: 6px 0 8px; font-weight: 600; }
+  .arc-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
+  .arc-events li { overflow-wrap: anywhere; }
   .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 -8px; }
   .section-title h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
   .section-title .meta { color: var(--ink-3); font-size: 12.5px; }
@@ -1763,14 +1787,31 @@
       </section>
     </div>
   </div>
-  <div class="view" data-view="studio" hidden>
+  <div class="view studio-view locked" data-view="studio" id="studio-view" hidden>
+    <section class="panel studio-login" id="studio-login">
+      <div class="panel-head"><h2>Studio is private</h2><span class="meta">Live AI and ARC COMMAND activity</span></div>
+      <form class="studio-login-form" id="studio-login-form" autocomplete="on">
+        <input type="password" id="studio-pw" autocomplete="current-password" aria-label="Password" placeholder="Password" maxlength="200" required>
+        <button type="submit" id="studio-signin">Sign in</button>
+      </form>
+      <p class="est-note" id="studio-login-msg" role="status"></p>
+    </section>
     <section class="panel floor-panel">
       <div class="floor-head">
         <div><h2>Studio floor</h2><span class="meta" id="ai-meta"></span></div>
-        <div class="floor-tools"><div class="seg" id="floor-filter"><button type="button" data-floor="all" aria-pressed="true">All rooms</button><button type="button" data-floor="live" aria-pressed="false">Working now</button></div></div>
+        <div class="floor-tools"><button type="button" class="studio-signout" id="studio-signout">Sign out</button><div class="seg" id="floor-filter"><button type="button" data-floor="all" aria-pressed="true">All rooms</button><button type="button" data-floor="live" aria-pressed="false">Working now</button></div></div>
       </div>
       <div class="floor" id="floor"></div>
       <div class="floor-bar" id="floor-bar"></div>
+    </section>
+    <section class="panel arc-panel" id="arc-panel">
+      <div class="panel-head"><h2>ARC COMMAND</h2><span class="meta" id="arc-meta"></span></div>
+      <div class="arc-beats" id="arc-beats"></div>
+      <div class="arc-grid" id="arc-grid"></div>
+      <div class="arc-lists">
+        <div><h3>Messages and acknowledgments</h3><ul class="arc-events" id="arc-events"></ul></div>
+        <div><h3>CEO decisions and milestones</h3><ul class="arc-events" id="arc-decisions"></ul></div>
+      </div>
     </section>
     <section class="panel screens-panel" id="screens-panel" hidden>
       <div class="panel-head"><h2>Live screens</h2><span class="meta">What the agents are looking at · Studio captures, renders, images</span></div>
@@ -1792,8 +1833,7 @@
     </section>
     <section class="panel ai-setup" id="ai-setup" hidden>
       <div class="panel-head"><h2>Connect your PC</h2></div>
-      <p class="est-note">Usage and live work come from Claude Code and Codex on your computer. Open Claude Code there and send it:</p>
-      <div class="ai-cmd"><code id="ai-cmd">Download https://raw.githubusercontent.com/kaungmyatkyawhhhhh-hub/roblox-dashboard/main/tools/ai-feed.js and run: node ai-feed.js install</code><button type="button" id="ai-copy">Copy</button></div>
+      <p class="est-note">Signed in, but the PC hasn’t sent private activity yet. It publishes every minute to the private repository with <code>tools/ai-feed.js</code> (private only; see the README).</p>
     </section>
   </div>
 </template>
@@ -5170,22 +5210,88 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- Studio: what Claude Code and Codex are doing (published from the PC by tools/ai-feed.js) ----
-let ai = null, aiTimer = 0, aiOpen = new Set();
-function aiUrl() { const u = statsUrl(); return u ? u.replace('/stats/data.json', '/ai/ai.json') : 'ai.json'; }
+let ai = null, arc = null, aiTimer = 0, aiOpen = new Set();
+// Private: Studio data comes only through the worker after the password login. The session token
+// lives in this variable only (never in storage, cookies or URLs); reloading the page signs out.
+let studioToken = null, studioExp = 0, studioErr = '', studioLoadedAt = 0;
+const shotCache = new Map();   // file -> blob URL
+const proxyBase = () => ((data && data.liveProxy) || '').replace(/\/$/, '');
+function studioLocked(msg) {
+  studioToken = null; studioExp = 0; ai = null; arc = null;
+  for (const u of shotCache.values()) URL.revokeObjectURL(u);
+  shotCache.clear();
+  if (msg != null) studioErr = msg;
+  renderStudio();
+}
+async function privFetch(path) {
+  const res = await fetch(`${proxyBase()}${path}`, { headers: { authorization: `Bearer ${studioToken}` }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (res.status === 401) { studioLocked('Your session ended. Sign in again.'); throw new Error('signed out'); }
+  return res;
+}
+const cleanTool = (t) => (t === 'codex' ? 'codex' : 'claude');
 async function loadAi() {
   clearTimeout(aiTimer);
-  try {
-    const res = await fetch(`${aiUrl()}?t=${Date.now()}`, { cache: 'no-store' });
-    ai = res.ok ? await res.json() : null;
-  } catch { /* keep what we had */ }
+  if (studioToken && Date.now() >= studioExp) studioLocked('Your session expired. Sign in again.');
+  if (studioToken) {
+    try {
+      const [a, b] = await Promise.all([privFetch('/private/ai.json'), privFetch('/private/arc.json')]);
+      const ja = a.ok ? await a.json() : null, jb = b.ok ? await b.json() : null;
+      if (ja && Array.isArray(ja.sessions)) { ja.sessions.forEach((x) => { x.tool = cleanTool(x.tool); }); ai = ja; }
+      else if (a.status === 404) ai = null;
+      if (jb && Array.isArray(jb.employees)) arc = jb; else if (b.status === 404) arc = null;
+      studioLoadedAt = Date.now(); studioErr = '';
+    } catch (e) { if (studioToken) studioErr = 'Can’t reach the private data right now; showing the last copy.'; }
+  }
   renderStudio();
-  aiTimer = setTimeout(loadAi, view === 'studio' ? 60000 : 5 * 60000);
+  if (studioToken) aiTimer = setTimeout(loadAi, view === 'studio' ? 30000 : 5 * 60000);
+}
+async function studioSignIn(pw) {
+  $('studio-login-msg').textContent = 'Signing in…';
+  try {
+    if (!proxyBase()) throw new Error('The dashboard has no worker configured.');
+    const res = await fetch(`${proxyBase()}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.token) { studioErr = j.error || `Sign-in failed (${res.status}).`; renderStudio(); return; }
+    studioToken = j.token; studioExp = Math.min(j.exp || 0, Date.now() + 4 * 3600e3); studioErr = '';
+    loadAi();
+  } catch (e) { studioErr = e.message === 'Failed to fetch' ? 'Can’t reach the login service right now.' : e.message; renderStudio(); }
+}
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'studio-login-form') return;
+  e.preventDefault();
+  const pw = $('studio-pw').value; $('studio-pw').value = '';
+  if (pw) studioSignIn(pw);
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#studio-signout')) return;
+  const tok = studioToken;
+  if (tok) fetch(`${proxyBase()}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${tok}` }, credentials: 'omit' }).catch(() => {});
+  studioLocked('Signed out.');
+});
+// Images also need the session: fetched with the token, shown from in-memory blob URLs.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let shotRerender = 0;
+function shotUrl(f) {
+  if (!/^shots\/[0-9a-f]{16}\.(?:jpg|png|webp)$/.test(f || '') || !studioToken) return BLANK;
+  if (shotCache.has(f)) return shotCache.get(f) || BLANK;
+  shotCache.set(f, '');
+  privFetch(`/private/${f}`).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+    if (!b || !studioToken || !/^image\/(jpeg|png|webp)$/.test(b.type)) return;
+    shotCache.set(f, URL.createObjectURL(b));
+    clearTimeout(shotRerender); shotRerender = setTimeout(renderStudio, 150);
+  }).catch(() => {});
+  return BLANK;
 }
 const toolName = { claude: 'Claude Code', codex: 'Codex' };
 const tokFmt = (v) => compact.format(Math.round(v || 0));
 const durText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`; };
 function renderStudio() {
   if (!$('ai-now')) return;
+  const locked = !studioToken;
+  $('studio-view').classList.toggle('locked', locked);
+  $('studio-login-msg').textContent = studioErr || (locked ? 'Enter the studio password.' : '');
+  if (locked) { $('studio-dot').hidden = true; return; }
+  renderArc();
   renderFloor();
   renderScreens();
   const now = Date.now();
@@ -5196,6 +5302,7 @@ function renderStudio() {
   $('studio-dot').hidden = !active.length;
   $('ai-setup').hidden = !!ai;
   $('ai-meta').textContent = !ai ? 'PC not connected yet' : fresh ? `Live from ${ai.computer} · updated ${ago(ai.generatedAt)}` : `${ai.computer} last sent an update ${ago(ai.generatedAt)}`;
+  if (studioErr) $('ai-meta').textContent = `${studioErr}${ai ? ` · data from ${ago(ai.generatedAt)}` : ''}`;
   $('ai-now').innerHTML = active.length ? active.map((x) => `
     <div class="ai-card">
       <div class="ai-top"><span class="ai-tool ${x.tool}">${toolName[x.tool] || x.tool}</span><b>${esc(x.project)}</b><span class="faint">working for ${durText(now - (x.busySince || x.startedAt))}</span><span class="ai-pulse" aria-hidden="true"></span></div>
@@ -5323,8 +5430,63 @@ document.addEventListener('click', (e) => {
   if (f) { floorFilter = f.dataset.floor; store('rgo.floor', floorFilter); renderFloor(); }
 });
 
+// ---- ARC COMMAND: the six employees, from the private arc.json + session activity in ai.json ----
+const ARC_STALE = 5 * 60000, ARC_WORKING = 3 * 60000;
+const tsOf = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? t : 0; };
+const agoOr = (t, none = 'never') => (t ? agoText(t) : none);
+function sessionActivity(project, titleNot, onlyTitle) {
+  let last = 0;
+  for (const x of (ai && ai.sessions) || []) {
+    if (x.project !== project) continue;
+    const t = String(x.title || '').toLowerCase();
+    if (titleNot && t.startsWith(titleNot)) continue;
+    if (onlyTitle && !t.startsWith(onlyTitle)) continue;
+    last = Math.max(last, Number(x.lastAt) || 0);
+  }
+  return last;
+}
+function renderArc() {
+  const now = Date.now();
+  if (!arc) { $('arc-meta').textContent = 'No ARC data yet'; $('arc-grid').innerHTML = '<p class="faint">The PC hasn’t sent ARC COMMAND status yet.</p>'; $('arc-beats').innerHTML = ''; $('arc-events').innerHTML = ''; $('arc-decisions').innerHTML = ''; return; }
+  const gen = tsOf(arc.generatedAt), arcFresh = now - gen < ARC_STALE;
+  const aiFresh = ai && now - ai.generatedAt < ARC_STALE;
+  $('arc-meta').textContent = `${arcFresh ? 'Updated' : 'STALE: last update'} ${agoText(gen)} · page checked ${agoText(studioLoadedAt)} · refreshes every 30 s`;
+  const h = (arc.worker && arc.worker.health) || null, ht = h ? tsOf(h.at) : 0;
+  const wState = !h ? 'not running' : now - ht > ARC_STALE ? 'not reporting' : h.state === 'ok' ? 'ok' : `degraded since ${agoText(tsOf(h.degraded_since))}`;
+  const d = arc.dispatcher || {};
+  const dAct = aiFresh ? sessionActivity(d.project, null, d.title) : 0;
+  $('arc-beats').innerHTML = [
+    `${esc(((arc.worker && arc.worker.owns) || []).join(', ') || 'No employee on the')} CLI worker: <b>${esc(wState)}</b> · heartbeat ${esc(agoOr(ht))}`,
+    `Desktop dispatcher: last session activity <b>${esc(aiFresh ? agoOr(dAct, 'none seen') : 'unknown (no fresh data)')}</b> · last ledger entry ${esc(agoOr(tsOf(d.last_entry_at)))}`,
+  ].map((x) => `<span>${x}</span>`).join('');
+  $('arc-grid').innerHTML = (arc.employees || []).map((e) => {
+    const act = aiFresh ? sessionActivity(e.project, e.title_not) : 0;
+    const running = (e.running || [])[0];
+    let st;
+    if (!arcFresh) st = 'unknown';
+    else if (running || (act && now - act < ARC_WORKING)) st = 'working';
+    else if ((e.unreachable || []).length) st = 'unreachable';
+    else if ((e.queued || []).length) st = 'queued';
+    else if (e.blocked) st = 'blocked';
+    else if (act || e.last_reply) st = 'idle';
+    else st = 'unknown';
+    const cur = running || (e.open || []).slice(-1)[0];
+    const lr = e.last_reply;
+    return `<div class="arc-emp">
+      <div class="arc-top"><b>${esc(e.id)}</b><span class="arc-state ${st}">${st}</span><span class="arc-mode">${e.mode === 'cli-worker' ? 'CLI worker' : 'Desktop'}</span></div>
+      <div class="faint">${esc(e.role)}</div>
+      <div class="arc-line"><span class="faint">Session activity:</span> ${esc(aiFresh ? agoOr(act, 'none in 7 days') : 'unknown (no fresh data)')}</div>
+      <div class="arc-line"><span class="faint">${running ? 'Running' : 'Current task'}:</span> ${cur ? `${esc(cur.msg_id)}${cur.subject ? ` · ${esc(cur.subject)}` : ''} <span class="faint">since ${esc(agoText(tsOf(cur.since)))}</span>` : 'none open'}</div>
+      <div class="arc-line"><span class="faint">Latest reply:</span> ${lr ? `${esc(lr.kind)} · ${esc(lr.msg_id)} <span class="faint">${esc(agoText(tsOf(lr.at)))}</span>` : 'none'}</div>
+      ${(e.queued || []).length ? `<div class="arc-line"><span class="faint">Queued:</span> ${e.queued.map((q) => esc(q.msg_id)).join(', ')}${(e.unreachable || []).length ? ' <span class="faint">(dispatcher: not reachable)</span>' : ''}</div>` : ''}
+      <div class="arc-line faint">Last received ${esc(agoOr(e.last_receipt && tsOf(e.last_receipt.at)))}${e.dispatcher_status ? ` · dispatcher saw it ${e.dispatcher_status.live ? 'live' : 'not live'} ${esc(agoText(tsOf(e.dispatcher_status.at)))}` : ''}</div>
+    </div>`;
+  }).join('');
+  $('arc-events').innerHTML = (arc.events || []).slice(0, 14).map((v) => `<li><span class="faint">${esc(agoText(tsOf(v.at)))}</span> · <b>${esc(v.who)}</b> ${esc(v.what)} <span class="faint">${esc(v.msg_id)}</span></li>`).join('') || '<li class="faint">None yet.</li>';
+  $('arc-decisions').innerHTML = (arc.decisions || []).slice().reverse().map((v) => `<li><span class="faint">${esc(v.date)}</span> · ${esc(v.text)}</li>`).join('') || '<li class="faint">None yet.</li>';
+}
+
 // ---- Live screens: the latest images each agent worked with ----
-const shotUrl = (f) => { const u = aiUrl(); return u.endsWith('ai.json') ? u.slice(0, -'ai.json'.length) + f : f; };
 let lbList = [], lbAt = 0;
 function renderScreens() {
   if (!$('screens')) return;

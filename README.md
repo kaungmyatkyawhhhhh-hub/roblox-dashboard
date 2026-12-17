@@ -22,15 +22,14 @@ GitHub only runs scheduled workflows when it has capacity, and on quiet reposito
 2. Cloudflare → the worker → Settings → Variables and Secrets → add a secret `GITHUB_TOKEN` with that token. Deploy the latest `worker/worker.js`.
 3. Worker → Settings → Triggers → Cron Triggers → add `*/5 * * * *`.
 
-### Studio tab: Claude Code and Codex activity
+### Studio tab: private (password login)
 
-The Studio tab shows what Claude Code and Codex on your computer are working on right now (project, session title, latest request, current step, latest reply), tokens used per day, Codex's usage-limit windows, and every session from the last 7 days with its last few messages.
+The Studio tab shows live Claude Code and Codex activity and the ARC COMMAND panel. **It is private.** The data is never in this public repository:
 
-`tools/ai-feed.js` reads the logs both tools keep on the computer (`~/.claude/projects`, `~/.codex/sessions`) and pushes one file, `ai.json`, to the `ai` branch with the computer's own git login, every 5 minutes. On the computer, ask Claude Code to: *download `tools/ai-feed.js` and run `node ai-feed.js install`*. `node ai-feed.js preview` prints what would be published; `node ai-feed.js uninstall` stops it. Settings are in `~/.roblox-dashboard-ai/config.json`; `"projects": { "GymArc": "GYM ARC" }` renames a project folder.
-
-It also publishes the latest images each agent worked with in the last day (Roblox Studio and Blender screenshots, renders, images it opened or you pasted), up to 4 per session and 16 in all, shrunk to at most 1280 px. They show on the desk monitors on the Studio floor and in **Live screens** (click for the full image and the session's earlier ones).
-
-The dashboard is public: messages are shortened and anything that looks like a key, token or password is replaced with `[hidden]`, but everything else in them is readable by anyone with the link.
+- `tools/ai-feed.js` on the PC publishes `ai.json`, screenshots and `arc.json` every minute to the `data` branch of the **private** repository `roblox-dashboard-private`. Before every push it checks (without logging in) that the target is not publicly visible and refuses otherwise. It never publishes here and does not update itself from the internet.
+- The page reads that data only through the Cloudflare worker (`/auth/login`, `/private/*`). Signing in with the shared password returns a 4-hour signed session token kept in page memory only (reloading the page signs out). Every data and image request is checked by the worker; responses are `no-store` and only the dashboard's own origin may read them.
+- Worker secrets (Cloudflare → the worker → Settings → Variables and Secrets): `DASHBOARD_PASSWORD` and `PRIVATE_REPO_TOKEN` (fine-grained GitHub token, only `roblox-dashboard-private`, Contents: read-only). Changing either signs everyone out. Wrong passwords are rate-limited (best effort, per worker instance).
+- The old public `ai` branch now holds an empty snapshot. Earlier snapshots were public and should be treated as disclosed.
 
 ### All-ages eligibility
 
