@@ -5455,11 +5455,13 @@ async function loadAi() {
       studioLoadedAt = Date.now(); studioErr = '';
     } catch (e) { if (studioToken) studioErr = 'Can’t reach the private data right now; showing the last copy.'; }
   }
-  renderStudio();
+  // Schedule the next refresh before drawing, so a drawing error can never stop the page refreshing.
   if (studioToken) aiTimer = setTimeout(loadAi, view === 'studio' || view === 'company' ? 30000 : 5 * 60000);
   coFast();
+  try { renderStudio(); } catch (e) { console.error('studio render', e); }
 }
-// Chat refresh: every 3 s while a message is in flight (just sent, or a reply pending), otherwise the normal 30 s.
+// Chat refresh while the Company chat is on screen: every 3 s while a message is in flight (just sent, or a
+// reply pending), otherwise every 8 s. No page reload needed.
 // Only arc.json is asked for, with If-None-Match: unchanged answers are 304 and cost no GitHub quota.
 let coHotUntil = 0, coFastTimer = 0, coArcTag = '';
 function coHot() {
@@ -5471,7 +5473,9 @@ function coHot() {
 }
 async function coFast() {
   clearTimeout(coFastTimer);
-  if (!studioToken || view !== 'company' || document.hidden || !coHot()) return;
+  if (!studioToken || view !== 'company' || document.hidden) return;
+  const hot = coHot();
+  coFastTimer = setTimeout(coFast, hot ? 3000 : 8000);   // scheduled first: an error below can't stop the loop
   try {
     const res = await fetch(`${proxyBase()}/private/arc.json`, { headers: { authorization: `Bearer ${studioToken}`, ...(coArcTag ? { 'if-none-match': coArcTag } : {}) }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (res.status === 401) { studioLocked('Your session ended. Sign in again.'); return; }
@@ -5487,10 +5491,10 @@ async function coFast() {
         studioLoadedAt = Date.now(); renderStudio();
       }
     }
-  } catch (e) { /* network: the 30 s refresh carries on */ }
-  coFastTimer = setTimeout(coFast, 3000);
+  } catch (e) { if (e && e.name !== 'TypeError') console.error('chat refresh', e); /* network: retried next tick */ }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) coFast(); });
+// Coming back to the tab: fetch at once instead of waiting for the next tick.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && studioToken && (view === 'company' || view === 'studio')) loadAi(); });
 async function studioSignIn(pw, code = '') {
   $('studio-login-msg').textContent = 'Signing in…';
   try {
