@@ -42,6 +42,7 @@ const TASK_NAME = 'Roblox dashboard AI feed';
 const SHOTS_PER_SESSION = 4;     // latest screenshots/renders kept per session
 const SHOTS_TOTAL = 16;
 const SHOT_DAYS = 1;             // only from sessions active in the last day
+const EVERY_MIN = 5;             // heavy activity/screenshot feed; the chat path is the PC worker's own (seconds)
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -73,10 +74,28 @@ const projectName = (cwd, cfg) => {
 const friendly = (d) => d && d.replace(/^mcp__([^_]+(?:_[^_]+)*?)__([\w-]+)/, (_, srv, fn) => `${srv.replace(/_/g, ' ')} · ${fn.replace(/_/g, ' ')}`);
 const notATask = (t) => !t || t.length < 12 || /^(this session is being continued|caveat:|\[request interrupted|<)/i.test(t);
 
+// Streams a .jsonl file in 1 MB chunks: memory stays small even for transcripts of hundreds of MB
+// (reading whole files was what made each run take gigabytes of RAM).
 function* lines(file) {
-  let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch { return; }
-  for (const l of text.split('\n')) { if (!l) continue; try { yield JSON.parse(l); } catch {} }
+  let fd;
+  try { fd = fs.openSync(file, 'r'); } catch { return; }
+  const buf = Buffer.alloc(1 << 20);
+  let rest = [];
+  try {
+    for (;;) {
+      const n = fs.readSync(fd, buf, 0, buf.length, null);
+      if (n <= 0) break;
+      let start = 0;
+      for (let i = buf.indexOf(10, 0); i !== -1 && i < n; i = buf.indexOf(10, start)) {
+        const piece = buf.subarray(start, i);
+        const line = rest.length ? Buffer.concat([...rest, piece]).toString('utf8') : piece.toString('utf8');
+        rest = []; start = i + 1;
+        if (line) { try { yield JSON.parse(line); } catch {} }
+      }
+      if (start < n) rest.push(Buffer.from(buf.subarray(start, n)));
+    }
+    if (rest.length) { try { yield JSON.parse(Buffer.concat(rest).toString('utf8')); } catch {} }
+  } finally { fs.closeSync(fd); }
 }
 function recentFiles(dir, test, since) {
   const out = [];
@@ -323,16 +342,28 @@ function build(cfg) {
 // Make a screenshot small enough to publish: on Windows, resize to at most 1280 px wide
 // as JPEG with the built-in System.Drawing; elsewhere ImageMagick if it's there.
 // Images that are still over 900 KB are skipped.
+const SHOT_CACHE = path.join(DIR, 'shot-cache');
 function shrink(buf, media) {
   const ext0 = /jpe?g/.test(media) ? 'jpg' : /webp/.test(media) ? 'webp' : 'png';
   if (buf.length <= 350 * 1024) return { buf, ext: ext0 };
+  // Each screenshot is converted once and cached (2 days), instead of starting PowerShell for it every run.
+  const key = path.join(SHOT_CACHE, `${crypto.createHash('sha1').update(buf).digest('hex')}.jpg`);
+  try { const c = fs.readFileSync(key); fs.utimesSync(key, new Date(), new Date()); return c.length <= 900 * 1024 ? { buf: c, ext: 'jpg' } : null; } catch {}
+  const r = shrinkNow(buf, ext0);
+  if (r && r.ext === 'jpg') { try { fs.mkdirSync(SHOT_CACHE, { recursive: true }); fs.writeFileSync(key, r.buf); } catch {} }
+  return r;
+}
+function pruneShotCache() {
+  try { for (const f of fs.readdirSync(SHOT_CACHE)) { const p = path.join(SHOT_CACHE, f); if (Date.now() - fs.statSync(p).mtimeMs > 2 * DAY) fs.rmSync(p, { force: true }); } } catch {}
+}
+function shrinkNow(buf, ext0) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-shot-'));
   const src = path.join(tmp, `in.${ext0}`), dst = path.join(tmp, 'out.jpg');
   try {
     fs.writeFileSync(src, buf);
     if (process.platform === 'win32' && ext0 !== 'webp') {
       const ps = `Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile('${src}'); $w=[Math]::Min(1280,$i.Width); $h=[int]($i.Height*$w/$i.Width); $b=New-Object System.Drawing.Bitmap $w,$h; $g=[System.Drawing.Graphics]::FromImage($b); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($i,0,0,$w,$h); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),[long]80; $b.Save('${dst}',$c,$p); $g.Dispose(); $b.Dispose(); $i.Dispose()`;
-      execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore', timeout: 30000 });
+      execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore', timeout: 30000, windowsHide: true });
     } else {
       execFileSync('convert', [src, '-resize', '1280x1280>', '-quality', '80', dst], { stdio: 'ignore', timeout: 30000 });
     }
@@ -370,7 +401,8 @@ function publish(cfg, data) {
     fs.writeFileSync(path.join(tmp, 'ai.json'), JSON.stringify(json));
     for (const [name, buf] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(tmp, name)), { recursive: true }); fs.writeFileSync(path.join(tmp, name), buf); }
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
-    const git = (...a) => execFileSync('git', a, { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    // Every git step is bounded: a stalled transfer aborts after 30 s, and any step is killed after 90 s.
+    const git = (...a) => execFileSync('git', ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...a], { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000, windowsHide: true });
     git('init', '-q', '-b', BRANCH);
     git('add', '-A');
     git('-c', 'user.name=ai-feed', '-c', 'user.email=ai-feed@users.noreply.github.com', 'commit', '-qm', 'Update AI activity');
@@ -378,24 +410,6 @@ function publish(cfg, data) {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  publishLive(data.files || {});
-}
-
-// The chat files also go to the small `live` branch, which the PC worker updates within seconds of each
-// message event. Refreshing it here too means it is never older than this minute feed, even if the worker stops.
-function publishLive(files) {
-  const names = ['arc.json', 'arc-messages.json'].filter((n) => files[n]);
-  if (!names.length) return;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-live-'));
-  try {
-    for (const n of names) fs.writeFileSync(path.join(tmp, n), files[n]);
-    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
-    const git = (...a) => execFileSync('git', a, { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    git('init', '-q', '-b', 'live'); git('add', '-A');
-    git('-c', 'user.name=ai-feed', '-c', 'user.email=ai-feed@users.noreply.github.com', 'commit', '-qm', 'chat update');
-    git('push', '-qf', `https://github.com/${PRIVATE_REPO}.git`, 'live');
-  } catch (e) { console.error(`ai-feed: live branch not updated: ${String(e.stderr || e.message).trim().slice(0, 200)}`); }
-  finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 function schedule(on) {
@@ -403,9 +417,11 @@ function schedule(on) {
   if (process.platform === 'win32') {
     // A tiny .vbs launcher runs node without flashing a console window every 5 minutes.
     const vbs = path.join(DIR, 'run-hidden.vbs');
-    fs.writeFileSync(vbs, `CreateObject("WScript.Shell").Run """${node}"" ""${SELF}""", 0, False\r\n`);
+    // Wait for node to finish (True): the scheduler then sees a run as running, and its IgnoreNew rule stops overlaps.
+    // A 512 MB heap cap makes node collect garbage as it goes (measured: 444 MB peak instead of 1.8 GB).
+    fs.writeFileSync(vbs, `CreateObject("WScript.Shell").Run """${node}"" --max-old-space-size=512 ""${SELF}""", 0, True\r\n`);
     try { execFileSync('schtasks', ['/Delete', '/F', '/TN', TASK_NAME], { stdio: 'ignore' }); } catch {}
-    if (on) execFileSync('schtasks', ['/Create', '/F', '/SC', 'MINUTE', '/MO', '1', '/TN', TASK_NAME, '/TR', `wscript.exe "${vbs}"`], { stdio: 'inherit' });
+    if (on) execFileSync('schtasks', ['/Create', '/F', '/SC', 'MINUTE', '/MO', String(EVERY_MIN), '/TN', TASK_NAME, '/TR', `wscript.exe "${vbs}"`], { stdio: 'inherit' });
   } else {
     const line = `* * * * * "${node}" "${SELF}" >/dev/null 2>&1 # ${TASK_NAME}`;
     let tab = '';
@@ -419,9 +435,29 @@ function schedule(on) {
 // No self-update: the installed copy changes only when someone installs a new version by hand,
 // so a change in the public repository can never turn public publishing back on.
 
+// One publisher at a time, for scheduled and manual runs alike. A named pipe (Windows) or a socket file can be
+// owned by one live process only, and the OS releases it the moment that process exits or crashes.
+function singleInstance() {
+  const net = require('net');
+  const addr = process.platform === 'win32' ? '\\\\.\\pipe\\roblox-dashboard-ai-feed' : path.join(DIR, 'feed.sock');
+  return new Promise((resolve) => {
+    const srv = net.createServer(() => {});
+    srv.once('error', (e) => {
+      if (e.code === 'EADDRINUSE' && process.platform !== 'win32') {   // a socket file left by a crash: is anyone listening?
+        const c = net.connect(addr); c.once('connect', () => { c.destroy(); resolve(false); });
+        c.once('error', () => { fs.rmSync(addr, { force: true }); srv.listen(addr, () => resolve(true)); });
+      } else resolve(false);
+    });
+    srv.listen(addr, () => resolve(true));
+    srv.unref();
+  });
+}
+
 async function main() {
   const cmd = process.argv[2];
   fs.mkdirSync(DIR, { recursive: true });
+  if (cmd !== 'preview' && !(await singleInstance())) { console.error('ai-feed: another run is still publishing; this one exits'); return; }
+  pruneShotCache();
   const cfg = { projects: {}, ...readJson(CONFIG, {}) };
   if (cmd === 'preview') { const { files, ...d } = build(cfg); console.log(JSON.stringify({ ...d, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, `${Math.round(v.length / 1024)} KB`])) }, null, 2)); return; }
   if (cmd === 'uninstall') { schedule(false); console.log('Stopped. Nothing more will be published.'); return; }
@@ -435,7 +471,7 @@ async function main() {
     try { await assertPrivate(PRIVATE_REPO); publish(cfg, data); console.log(`\nPublished privately to ${PRIVATE_REPO}.`); } catch (e) {
       console.error(`\nNot published yet: ${String(e.stderr || e.message).trim()}`);
     }
-    console.log(`Set to update every minute. Settings: ${CONFIG}`);
+    console.log(`Set to update every ${EVERY_MIN} minutes. Settings: ${CONFIG}`);
     return;
   }
   await assertPrivate(PRIVATE_REPO);
