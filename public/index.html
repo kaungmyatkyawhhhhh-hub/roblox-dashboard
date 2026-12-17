@@ -171,33 +171,49 @@
   .co-owner.ceo { color: var(--ink); border-color: var(--ink-3); }
   .co-modes { max-width: 100%; overflow-x: auto; }
   .co-modes button { white-space: nowrap; }
-  .co-view { --co-gpt: #4c8dff; --co-cl: #f0873a; }
+  .co-view { --co-canvas: #101010; --co-sidebar: #151515; --co-inspector: #151515; --co-raised: #1B1B1B; --co-line: #2B2B2B; --co-text: #F2F2F2; --co-muted: #A3A3A3; --co-subtle: #858585;
+    --co-gpt-bg: #142B46; --co-gpt-border: #285078; --co-gpt-name: #82B9FF; --co-gpt-hover: #1B3654;
+    --co-claude-bg: #39251B; --co-claude-border: #70462C; --co-claude-name: #FFB47A; --co-claude-hover: #452D20;
+    --co-ceo-bg: #303236; --co-ceo-border: #494C51; --co-ceo-name: #F4F4F5; --co-ceo-hover: #3A3D42;
+    --co-system-bg: #202124; --co-system-text: #A0A0A0; --co-hover: #202020; --co-selected: #272727; --co-focus: #82B9FF;
+    --co-unread-bg: #82B9FF; --co-unread-fg: #102139; --co-live: #63D6A0; --co-idle: #A0A0A0; --co-queued: #82B9FF; --co-blocked: #F4BE72; --co-error: #FF8585; --co-unknown: #858585;
+    --co-gpt: var(--co-gpt-name); --co-cl: var(--co-claude-name); }
+  .co-work { background: var(--co-canvas); border-color: var(--co-line); color: var(--co-text); }
+  .co-work :focus-visible { outline: 2px solid var(--co-focus); outline-offset: 2px; }
+  .co-work button, .co-work .co-bub, .co-work .co-staff button { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  @media (prefers-reduced-motion: reduce) { .co-work *, .co-work *::before { transition: none !important; } }
   .co-work { --co-l: 240px; --co-r: 300px; display: grid; grid-template-columns: var(--co-l) minmax(0, 1fr) var(--co-r); height: var(--co-h, 640px); min-height: 460px; padding: 0; overflow: hidden; position: relative; }
   .co-work > * { min-width: 0; min-height: 0; }
   .co-work.no-insp { grid-template-columns: var(--co-l) minmax(0, 1fr); }
   .co-work.no-insp .co-insp { display: none; }
   @media (max-width: 1300px) { .co-work { --co-l: 200px; --co-r: 260px; } }
-  .co-staff { border-right: 1px solid var(--line); overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
-  .co-staff button { height: auto; min-height: 62px; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: left; font-size: 12px; }
-  .co-staff button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-  .co-staff button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-  .co-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; position: relative; flex: none; }
-  .co-av.gpt { background: color-mix(in srgb, var(--co-gpt) 20%, var(--panel)); color: var(--co-gpt); }
-  .co-av.cl { background: color-mix(in srgb, var(--co-cl) 20%, var(--panel)); color: var(--co-cl); }
+  .co-staff { border-right: 1px solid var(--co-line); background: var(--co-sidebar); overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+  .co-staff button { height: auto; min-height: 64px; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 12px; border: 0; border-left: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; font-size: 12px; }
+  .co-staff button:hover { background: var(--co-hover); }
+  .co-staff button[aria-pressed="true"] { background: var(--co-selected); border-left-color: var(--co-subtle); }
+  .co-staff button[aria-pressed="true"][data-co-staff="GPT-001"] { border-left-color: var(--co-gpt-name); }
+  .co-staff button[aria-pressed="true"][data-co-staff^="CL-"] { border-left-color: var(--co-claude-name); }
+  .co-sn b { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .co-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; position: relative; flex: none; }
+  .co-av.gpt { background: var(--co-gpt-bg); border: 1px solid var(--co-gpt-border); color: var(--co-gpt-name); }
+  .co-av.cl { background: var(--co-claude-bg); border: 1px solid var(--co-claude-border); color: var(--co-claude-name); }
+  .co-av.ceo { background: var(--co-ceo-bg); border: 1px solid var(--co-ceo-border); color: var(--co-ceo-name); }
+  .co-av.sm { width: 28px; height: 28px; font-size: 9.5px; }
   .co-av.all { background: color-mix(in srgb, var(--ink) 10%, var(--panel)); color: var(--ink); }
   .co-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--panel); background: #7d7d7d; }
-  .co-dot.live { background: #2fbf71; }
-  .co-dot.warn { background: #e0a030; }
-  .co-dot.unknown { background: #4a4a4a; }
+  .co-dot { background: var(--co-idle); border-color: var(--co-sidebar); }
+  .co-dot.live { background: var(--co-live); }
+  .co-dot.warn { background: var(--co-blocked); }
+  .co-dot.unknown { background: var(--co-unknown); }
   .co-sx { min-width: 0; display: grid; gap: 1px; }
   .co-sn { display: flex; gap: 6px; align-items: center; min-width: 0; }
   .co-sn b { font-size: 13.5px; }
   .co-sx .faint { color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .co-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center; }
+  .co-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--co-unread-bg); color: var(--co-unread-fg); font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
   .co-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
   .co-chead { flex: none; height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); }
   .co-ct { min-width: 0; flex: 1; display: grid; }
-  .co-ct b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-ct b { font-size: 17px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .co-ct span { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .co-ib { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12px; flex: none; }
   .co-back { display: none; }
@@ -205,19 +221,27 @@
   .co-tools input { flex: 1 1 160px; }
   .co-tools input, .co-tools select, .co-compose input { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 0; }
   .co-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .co-thread { max-width: 780px; margin: 0 auto; padding: 14px 18px 10px; display: flex; flex-direction: column; }
+  .co-thread { max-width: 780px; margin: 0 auto; padding: 14px 24px 10px; display: flex; flex-direction: column; }
   .co-day { align-self: center; font-size: 11px; color: var(--ink-3); margin: 16px 0 4px; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-  .co-row { display: flex; flex-direction: column; align-items: flex-start; margin-top: 12px; min-width: 0; }
-  .co-row.cont { margin-top: 3px; }
-  .co-row.right { align-items: flex-end; }
-  .co-who { font-size: 12px; margin: 0 6px 4px; color: var(--ink-3); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .co-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; justify-items: start; margin-top: 16px; min-width: 0; }
+  .co-row > :not(.co-av) { grid-column: 2; min-width: 0; max-width: 100%; }
+  .co-row > .co-av { grid-row: 1 / span 2; align-self: start; margin-top: 18px; }
+  .co-row.cont { margin-top: 4px; }
+  .co-row.right { grid-template-columns: minmax(0, 1fr); justify-items: end; }
+  .co-row.right > * { grid-column: 1; }
+  .co-who { font-size: 12px; line-height: 16px; margin: 0 6px 4px; color: var(--ink-3); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
   .co-who b { font-weight: 600; color: var(--ink); }
-  .co-row.gpt .co-who b { color: var(--co-gpt); }
-  .co-row.cl .co-who b { color: var(--co-cl); }
-  .co-bub { max-width: min(620px, 86%); padding: 9px 13px; border-radius: 18px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; min-width: 0; border: 1px solid transparent; }
-  .co-row.ceo .co-bub { background: color-mix(in srgb, var(--ink) 11%, var(--panel)); border-color: color-mix(in srgb, var(--ink) 14%, transparent); }
-  .co-row.gpt .co-bub { background: color-mix(in srgb, var(--co-gpt) 14%, var(--panel)); border-color: color-mix(in srgb, var(--co-gpt) 30%, transparent); }
-  .co-row.cl .co-bub { background: color-mix(in srgb, var(--co-cl) 12%, var(--panel)); border-color: color-mix(in srgb, var(--co-cl) 28%, transparent); }
+  .co-who b { font-weight: 600; }
+  .co-row.gpt .co-who b { color: var(--co-gpt-name); }
+  .co-row.cl .co-who b { color: var(--co-claude-name); }
+  .co-row.ceo .co-who b { color: var(--co-ceo-name); }
+  .co-bub { max-width: min(680px, 88%); padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; color: var(--co-text); overflow-wrap: anywhere; min-width: 0; border: 1px solid transparent; }
+  .co-bub a { color: #9CC9FF; text-decoration: underline; }
+  .co-row.ceo .co-bub { background: var(--co-ceo-bg); border-color: var(--co-ceo-border); }
+  .co-row.gpt .co-bub { background: var(--co-gpt-bg); border-color: var(--co-gpt-border); }
+  .co-row.cl .co-bub { background: var(--co-claude-bg); border-color: var(--co-claude-border); }
+  .co-row.sys .co-bub { background: var(--co-system-bg); color: var(--co-system-text); }
+  .co-src { font-size: 11px; color: var(--co-muted); }
   .co-row.right .co-bub { border-bottom-right-radius: 6px; }
   .co-row:not(.right) .co-bub { border-bottom-left-radius: 6px; }
   .co-row.cont.right .co-bub { border-top-right-radius: 6px; }
@@ -227,12 +251,13 @@
   .co-subj { font-weight: 600; margin-bottom: 3px; }
   .co-clamp { max-height: 7.3em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
   .co-more { display: block; margin-top: 4px; border: 0; background: none; padding: 0; height: auto; font-size: 12px; font-weight: 600; color: inherit; opacity: .75; cursor: pointer; }
-  .co-meta { font-size: 11px; color: var(--ink-3); margin: 3px 8px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  .co-meta { font-size: 11px; line-height: 15px; color: var(--co-muted); margin: 3px 8px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .co-row:not(.right) .co-meta { justify-content: flex-start; }
   .co-st { border-radius: 99px; padding: 0 7px; border: 1px solid var(--line); }
   .co-st.ok { color: var(--ink); }
-  .co-st.warn { color: #e0a030; border-color: color-mix(in srgb, #e0a030 45%, transparent); }
-  .co-sys { font-size: 11px; color: var(--ink-3); margin: 1px 8px 0; max-width: min(620px, 86%); }
+  .co-st.warn { color: var(--co-blocked); border-color: color-mix(in srgb, var(--co-blocked) 45%, transparent); }
+  .co-st.q { color: var(--co-queued); }
+  .co-sys { font-size: 11px; color: var(--co-system-text); margin: 1px 8px 0; max-width: min(680px, 88%); }
   .co-sys summary { cursor: pointer; list-style: none; opacity: .8; }
   .co-sys summary::-webkit-details-marker { display: none; }
   .co-audit { margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); display: grid; gap: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; overflow-wrap: anywhere; }
@@ -244,21 +269,25 @@
   .co-body pre { margin: 6px 0; padding: 8px 10px; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 8px; overflow-x: auto; }
   .co-body pre code { padding: 0; background: none; white-space: pre; }
   .co-new { position: absolute; left: 50%; transform: translateX(-50%); bottom: var(--co-cb, 90px); z-index: 3; height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
-  .co-compose { flex: none; border-top: 1px solid var(--line); padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 6px; background: var(--panel); }
+  .co-compose { flex: none; border-top: 1px solid var(--co-line); padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 6px; background: var(--co-sidebar); }
   .co-cbar { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
   .co-cbar b { color: var(--ink); }
-  .co-kind button { height: 26px; font-size: 12px; }
+  .co-kind button { height: 32px; font-size: 12px; }
+  .co-kind button[aria-pressed="true"] { background: var(--co-ceo-bg); color: var(--co-text); }
   .co-lb { border: 0; background: none; color: var(--ink-3); font-size: 12px; height: auto; padding: 0; margin-left: auto; }
   .co-cbox { display: flex; gap: 8px; align-items: flex-end; }
-  .co-cbox textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 150px; height: 48px; resize: none; border-radius: 16px; padding: 13px 14px; font: inherit; font-size: 14px; line-height: 1.35; color: var(--ink); background: var(--bg); border: 1px solid var(--line); }
-  .co-send { height: 48px; min-width: 72px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; flex: none; }
-  .co-send[disabled] { opacity: .45; }
+  .co-cbox textarea { flex: 1; min-width: 0; min-height: 52px; max-height: 150px; height: 52px; resize: none; border-radius: 16px; padding: 13px 14px; font: inherit; font-size: 16px; line-height: 24px; color: var(--co-text); background: var(--co-raised); border: 1px solid #363636; }
+  .co-cbox textarea::placeholder { color: var(--co-muted); }
+  .co-cbox { align-items: center; }
+  .co-send { height: 40px; min-width: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #F2F2F2; color: #101010; font-weight: 600; font-size: 14px; flex: none; }
+  .co-send:hover { background: #DADADA; }
+  .co-send[disabled] { background: #333333; color: #858585; opacity: 1; }
   .co-cst { font-size: 12px; color: var(--ink-3); min-height: 0; }
   .co-cst.err { color: #e0a030; }
   .co-note { flex: none; margin: 10px 14px calc(12px + env(safe-area-inset-bottom)); padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.45; border: 1px solid var(--line); color: var(--ink-3); }
   .co-note b { color: var(--ink); }
-  .co-insp { border-left: 1px solid var(--line); overflow-y: auto; padding: 14px 16px; display: grid; gap: 14px; align-content: start; font-size: 12.5px; background: var(--panel); }
-  .co-insp h3 { font-size: 11px; margin: 0 0 4px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .co-insp { border-left: 1px solid var(--co-line); color: var(--co-text); overflow-y: auto; padding: 14px 16px; display: grid; gap: 14px; align-content: start; font-size: 12.5px; background: var(--co-inspector); }
+  .co-insp h3 { font-size: 11px; line-height: 16px; margin: 0 0 4px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
   .co-insp .arc-line { overflow-wrap: anywhere; }
   .co-insp .co-ihead { display: flex; gap: 10px; align-items: center; }
   .co-insp .co-x { display: none; margin-left: auto; }
@@ -289,6 +318,12 @@
     .co-thread { padding: 10px 12px 8px; }
     .co-top { padding: 10px 14px; }
     .co-board { grid-template-columns: repeat(5, minmax(230px, 1fr)); padding: 12px 14px; }
+    .co-bub { font-size: 15px; line-height: 1.5; }
+    .co-chead { height: 52px; }
+    .co-ib { height: 44px; }
+    .co-send { height: 44px; min-width: 44px; }
+    .co-kind button { height: 44px; }
+    .co-compose { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
   }
   body.co-lock { overflow: hidden; }
   @media (max-width: 1440px) and (min-width: 721px) { #owner-sub { display: none; } }
@@ -5679,8 +5714,9 @@ let coSeen = (() => { try { return JSON.parse(load('rgo.coSeen') || '{}') || {};
 const CO_STAFF = [['GPT-001', 'HR & Strategic Director', 'HR & Strategy'], ['CL-001', 'Market Intelligence', 'Market Intelligence'], ['CL-002', 'Lead Game Designer', 'Lead Game Designer'], ['CL-003', 'Economy & Monetization', 'Economy & Monetization'], ['CL-004', 'Lead Programmer & Technical Director', 'Lead Programmer & TD'], ['CL-005', 'Programmer', 'Programmer'], ['CL-006', 'Independent QA', 'Independent QA']];
 const CO_CL = CO_STAFF.slice(1).map((x) => x[0]);
 const coRole = (id) => (CO_STAFF.find((x) => x[0] === id) || [])[1] || '';
-const coKindOf = (id) => (id === 'CEO' ? 'ceo' : id === 'GPT-001' ? 'gpt' : /^CL-00[1-6]$/.test(id) ? 'cl' : 'sys');
-const coInit = (id) => (id === 'GPT-001' ? 'GPT' : id.replace('CL-00', 'CL'));
+const coKindOf = (id) => (id === 'CEO' ? 'ceo' : id === 'GPT-001' || id === 'GPT-OPS-001' ? 'gpt' : /^CL-00[1-6]$/.test(id) ? 'cl' : 'sys');
+const coName = (id) => (id === 'GPT-OPS-001' ? 'GPT-001 · Operations' : id === 'GPT-001' ? 'GPT-001 · ChatGPT' : id);
+const coInit = (id) => (id === 'GPT-001' ? 'GPT' : id === 'GPT-OPS-001' ? 'OPS' : id === 'CEO' ? 'CEO' : id.replace('CL-00', 'CL'));
 const exactTime = (t) => (t ? new Date(t).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'time unknown');
 const hm = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 const dayOf = (t) => { if (!t) return 'Time unknown'; const d = new Date(t), n = new Date(); const y = new Date(n); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); };
@@ -5698,7 +5734,7 @@ function mdSafe(src) {   // escape first, then add a few tags of our own: no HTM
   }).join('');
 }
 const coMsgs = () => (arcMsgs && arcMsgs.messages) || [];
-const involves = (m, id) => m.from === id || m.to === id || (m.to === 'ALL' && id !== 'GPT-001');
+const involves = (m, id) => m.from === id || m.to === id || (m.to === 'ALL' && id !== 'GPT-001') || (id === 'GPT-001' && m.from === 'GPT-OPS-001');
 const coEmp = (id) => ((arc && arc.employees) || []).find((e) => e.id === id);
 function coEmpState(e, now) {
   if (!e || !arc) return 'unknown';
@@ -5719,7 +5755,12 @@ const coReplies = (id) => coMsgs().filter((r) => r.type === 'reply' && r.reply_t
 function coStatus(m, t) {   // delivery state of one instruction for one recipient, from recorded evidence only
   const d = (m.delivery || {})[t] || {};
   const last = coReplies(m.id).filter((r) => r.from === t).sort((a, b) => tsOf(a.at) - tsOf(b.at)).pop();
-  const running = ((coEmp(t) || {}).running || []).some((r) => r.msg_id === m.id);
+  const ops = (arc && arc.ops) || null, job = t === 'GPT-OPS-001' && ops && ops.jobs ? ops.jobs[m.id] : null;
+  const running = t === 'GPT-OPS-001' ? !!job && job.state === 'started' : ((coEmp(t) || {}).running || []).some((r) => r.msg_id === m.id);
+  if (t === 'GPT-OPS-001' && !last && !running) {
+    if (ops && ops.paused_until && ops.paused_until * 1000 > Date.now()) return [`queued · Operations paused (usage limit) until ${hm(ops.paused_until * 1000)}`, 'warn'];
+    if (!ops || !ops.enabled) return ['in GPT-001 inbox · waiting for GPT-001 to check it', 'q'];
+  }
   if (last) {
     if (/^\s*UNCERTAIN/i.test(last.body || '')) return ['uncertain', 'warn'];
     if (last.kind === 'blocked') return ['blocked', 'warn'];
@@ -5747,9 +5788,9 @@ function coItems(list) {
   return out;
 }
 function coBubble(m, prev, opts) {
-  const who = m.from, k = coKindOf(who), right = who === 'CEO' || who === 'GPT-001';
+  const who = m.from, k = coKindOf(who), right = who === 'CEO';
   const t = tsOf(m.at), key = `${m.id}|${who}`;
-  const cont = prev && prev.from === who && dayOf(tsOf(prev.at)) === dayOf(t) && Math.abs(t - tsOf(prev.at)) < 20 * 60000 && !opts.all;
+  const cont = prev && prev.from === who && prev.to === m.to && dayOf(tsOf(prev.at)) === dayOf(t) && Math.abs(t - tsOf(prev.at)) < 2 * 60000 && !opts.all;
   const body = String(m.body || '').trim();
   const first = (body.split('\n').find((x) => x.trim()) || '').replace(/[#*`\s]+/g, ' ').trim().toLowerCase();
   const subj = m.subject && !first.includes(String(m.subject).replace(/[#*`\s]+/g, ' ').trim().toLowerCase().slice(0, 40)) ? m.subject : '';
@@ -5763,7 +5804,7 @@ function coBubble(m, prev, opts) {
   if (!isReply && m.delivery) {
     const targets = Object.keys(m.delivery);
     if (opts.only && targets.includes(opts.only)) { const [l, c] = coStatus(m, opts.only); st = `<span class="co-st ${c}">${esc(l)}</span>`; }
-    else if (targets.length === 1) { const [l, c] = coStatus(m, targets[0]); st = `<span class="co-st ${c}">${esc(targets[0])}: ${esc(l)}</span>`; }
+    else if (targets.length === 1) { const [l, c] = coStatus(m, targets[0]); st = `<span class="co-st ${c}">${esc(targets[0] === 'GPT-OPS-001' ? 'Operations' : targets[0])}: ${esc(l)}</span>`; }
     else st = `<span class="co-st">received by ${targets.filter((x) => m.delivery[x].received).length}/${targets.length}</span>`;
   }
   const audit = [
@@ -5777,7 +5818,7 @@ function coBubble(m, prev, opts) {
   ].filter(Boolean);
   return `${!prev || dayOf(tsOf(prev.at)) !== dayOf(t) ? `<div class="co-day">${esc(dayOf(t))}</div>` : ''}
   <div class="co-row ${k}${right ? ' right' : ''}${cont ? ' cont' : ''}${coHl === m.id ? ' hl' : ''}" data-msg="${esc(m.id)}">
-    ${cont ? '' : `<div class="co-who"><b>${esc(who)}</b>${opts.all || m.to === 'ALL' ? `<span>→ ${esc(m.to === 'ALL' ? 'all staff' : m.to)}</span>` : ''}</div>`}
+    ${cont || right ? '' : `<span class="co-av sm ${k}" aria-hidden="true">${esc(coInit(who))}</span>`}${cont ? '' : `<div class="co-who"><b>${esc(coName(who))}</b>${who === 'GPT-OPS-001' ? '<span class="co-src">local Codex agent, not the ChatGPT conversation</span>' : ''}${opts.all || m.to === 'ALL' || m.to === 'GPT-001' ? `<span>→ ${esc(m.to === 'ALL' ? 'all staff' : m.to === 'GPT-001' ? 'GPT-001 inbox' : coName(m.to))}</span>` : ''}</div>`}
     <div class="co-bub">${subj ? `<div class="co-subj">${esc(subj)}</div>` : ''}<div class="co-body${long && !open ? ' co-clamp' : ''}">${mdSafe(body)}</div>${long ? `<button type="button" class="co-more" data-co-exp="${esc(key)}">${open ? 'Show less' : 'Show more'}</button>` : ''}</div>
     <div class="co-meta"><span title="${esc(m.at_kind === 'first seen' ? 'First seen by the dispatcher, not the send time' : 'Recorded time')}">${esc(hm(t))}${m.at_kind === 'first seen' ? ' · first seen' : ''}</span>${kind ? `<span>${esc(kind)}</span>` : ''}${covers ? `<span>covers ${covers.length} assignments</span>` : ''}${st}</div>
     <details class="co-sys" data-open="${esc(key)}"${coOpen.has(key) ? ' open' : ''}><summary>Details</summary><div class="co-audit">${audit.map((x) => `<div>${esc(x)}</div>`).join('')}</div></details>
@@ -5830,6 +5871,8 @@ function coLoadDraft() {   // the form always shows the selected employee's own 
   const d = coDraft(coSel);
   $('co-body').value = d.body; $('co-subj').value = d.subject; $('co-subj').hidden = !d.subj && !d.subject;
   $('co-subj-t').textContent = $('co-subj').hidden ? '+ Subject' : '– Subject';
+  if (coSel === 'GPT-001') d.kind = 'message';
+  $('co-kind').hidden = coSel === 'GPT-001';
   document.querySelectorAll('#co-kind button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === d.kind));
   $('co-send').textContent = d.kind === 'task' ? 'Assign' : 'Send';
   $('co-status').textContent = d.status; $('co-status').classList.toggle('err', !!d.err);
@@ -5897,14 +5940,18 @@ function renderCompany() {
   }
   coThreadKey = key; coCount = count; coStick = false;
   // composer: only the CEO, only to one Claude employee, only in that employee's own thread
-  const canSend = studioCeo && !isAll && CO_CL.includes(coSel);
+  const canSend = studioCeo && !isAll && (CO_CL.includes(coSel) || coSel === 'GPT-001');
   const wasHidden = $('co-compose').hidden;
   $('co-compose').hidden = !canSend;
   if (canSend && (wasHidden || $('co-tolabel').dataset.for !== coSel)) { $('co-tolabel').dataset.for = coSel; coLoadDraft(); }
   let note = '';
-  if (!isAll && coSel === 'GPT-001') note = '<b>GPT-001 works in ChatGPT and can’t be reached from this site yet.</b> Its messages arrive through ARC-COMMAND and show here. Nothing you type here goes to GPT-001, and no draft is sent to a Claude employee instead.';
-  else if (!isAll && !studioCeo) note = '<b>Read-only view.</b> You signed in without the CEO code, so sending is off. The owner signs in with the CEO code to send messages or assign tasks.';
+  if (!isAll && coSel === 'GPT-001') {
+    const ops = (arc && arc.ops) || {};
+    const opsLine = ops.paused_until && ops.paused_until * 1000 > now ? `GPT-001 · Operations (a local Codex agent) is paused by the ChatGPT plan's usage limit until ${esc(exactTime(ops.paused_until * 1000))}.` : ops.enabled ? 'GPT-001 · Operations (a local Codex agent, shown in blue with its own label) answers new inbox messages, usually within a few minutes.' : 'GPT-001 · Operations (the local Codex agent) is not switched on yet, so nothing answers automatically.';
+    note = `<b>${studioCeo ? 'Messages you send here go to the GPT-001 inbox in ARC-COMMAND.' : 'Read-only view.'}</b> ${opsLine} The ChatGPT GPT-001 is not woken by this site: open ChatGPT and ask GPT-001 to “check your ARC-COMMAND inbox”.`;
+  } else if (!isAll && !studioCeo) note = '<b>Read-only view.</b> You signed in without the CEO code, so sending is off. The owner signs in with the CEO code to send messages or assign tasks.';
   $('co-note').hidden = !note; $('co-note').innerHTML = note;
+  if (!isAll && coSel === 'GPT-001' && canSend) $('co-compose').before($('co-note')); else $('co-compose').after($('co-note'));
   // inspector
   const ix = '<button type="button" class="co-ib co-x" data-co-insp-close>Close</button>';
   if (!isAll) {
@@ -5970,7 +6017,8 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'co-compose') return;
   e.preventDefault();
   const to = $('co-tolabel').dataset.for;          // the open thread is the recipient; it can't change mid-send
-  if (coSending || !studioToken || !studioCeo || !CO_CL.includes(to)) return;
+  if (coSending || !studioToken || !studioCeo || !(CO_CL.includes(to) || to === 'GPT-001')) return;
+  if (to === 'GPT-001') coDraft(to).kind = 'message';
   const d = coDraft(to), body = d.body.trim(), subject = d.subj ? d.subject.trim() : '';
   const say = (msg, err) => { d.status = msg; d.err = err; if ($('co-tolabel').dataset.for === to) { $('co-status').textContent = msg; $('co-status').classList.toggle('err', !!err); } };
   if (!body) { say('Write a message first.', true); return; }

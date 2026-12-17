@@ -281,7 +281,8 @@ async function ceoSend(request, env) {
   const subject = String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
   const body = String(b.body || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) return privJson({ error: 'Bad message id' }, 400, request, env);
-  if (!STAFF.includes(to) && !(to === 'ALL' && kind === 'message')) return privJson({ error: 'Pick one employee (tasks need exactly one owner).' }, 400, request, env);
+  if (!STAFF.includes(to) && to !== 'GPT-001' && !(to === 'ALL' && kind === 'message')) return privJson({ error: 'Pick one employee (tasks need exactly one owner).' }, 400, request, env);
+  if (to === 'GPT-001' && kind !== 'message') return privJson({ error: 'GPT-001 takes messages, not tasks.' }, 400, request, env);
   if (!body || body.length > 8000) return privJson({ error: 'Write a message (up to 8000 characters).' }, 400, request, env);
   const at = new Date(t).toISOString();
   const day = at.slice(0, 10).replace(/-/g, '');
