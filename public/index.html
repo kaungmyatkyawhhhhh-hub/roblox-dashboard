@@ -5457,7 +5457,40 @@ async function loadAi() {
   }
   renderStudio();
   if (studioToken) aiTimer = setTimeout(loadAi, view === 'studio' || view === 'company' ? 30000 : 5 * 60000);
+  coFast();
 }
+// Chat refresh: every 3 s while a message is in flight (just sent, or a reply pending), otherwise the normal 30 s.
+// Only arc.json is asked for, with If-None-Match: unchanged answers are 304 and cost no GitHub quota.
+let coHotUntil = 0, coFastTimer = 0, coArcTag = '';
+function coHot() {
+  if (Date.now() < coHotUntil) return true;
+  const ms = coMsgs(), ops = (arc && arc.ops && arc.ops.jobs) || {};
+  if (coSent.some((x) => !ms.some((m) => m.id === x.msg_id))) return true;
+  if (Object.values(ops).some((j) => j.state === 'started')) return true;
+  return ((arc && arc.employees) || []).some((e) => (e.running || []).length);
+}
+async function coFast() {
+  clearTimeout(coFastTimer);
+  if (!studioToken || view !== 'company' || document.hidden || !coHot()) return;
+  try {
+    const res = await fetch(`${proxyBase()}/private/arc.json`, { headers: { authorization: `Bearer ${studioToken}`, ...(coArcTag ? { 'if-none-match': coArcTag } : {}) }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (res.status === 401) { studioLocked('Your session ended. Sign in again.'); return; }
+    if (res.ok) {
+      coArcTag = res.headers.get('etag') || '';
+      const jb = await res.json();
+      if (jb && Array.isArray(jb.employees)) {
+        arc = jb;
+        if (arc.messages_hash && arc.messages_hash !== arcMsgsHash) {
+          const r = await privFetch('/private/arc-messages.json'); const jm = r.ok ? await r.json() : null;
+          if (jm && Array.isArray(jm.messages)) { arcMsgs = jm; arcMsgsHash = arc.messages_hash; coHotUntil = Math.max(coHotUntil, Date.now() + 2 * 60000); }
+        }
+        studioLoadedAt = Date.now(); renderStudio();
+      }
+    }
+  } catch (e) { /* network: the 30 s refresh carries on */ }
+  coFastTimer = setTimeout(coFast, 3000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) coFast(); });
 async function studioSignIn(pw, code = '') {
   $('studio-login-msg').textContent = 'Signing in…';
   try {
@@ -5928,7 +5961,7 @@ function renderCompany() {
     key = `all|${q}|${f}|${t}`; count = items.length;
   } else {
     const items = coItems(msgs.filter((m) => involves(m, coSel)));
-    const pend = coSent.filter((x) => x.to === coSel && !msgs.some((m) => m.id === x.msg_id)).map((x) => `<div class="co-row ceo right pending"><div class="co-who"><b>CEO</b></div><div class="co-bub">${x.subject ? `<div class="co-subj">${esc(x.subject)}</div>` : ''}<div class="co-body">${mdSafe(x.body)}</div></div><div class="co-meta"><span>${esc(hm(x.at))}</span>${x.kind === 'task' ? '<span>task</span>' : ''}<span class="co-st">queued on the server · the PC posts it within ~2 min</span></div></div>`).join('');
+    const pend = coSent.filter((x) => x.to === coSel && !msgs.some((m) => m.id === x.msg_id)).map((x) => `<div class="co-row ceo right pending"><div class="co-who"><b>CEO</b></div><div class="co-bub">${x.subject ? `<div class="co-subj">${esc(x.subject)}</div>` : ''}<div class="co-body">${mdSafe(x.body)}</div></div><div class="co-meta"><span>${esc(hm(x.at))}</span>${x.kind === 'task' ? '<span>task</span>' : ''}<span class="co-st q">accepted by the server · waiting for the PC to post it</span></div></div>`).join('');
     html = (items.length ? items.map((m, i) => coBubble(m, items[i - 1], { only: coSel })).join('') : `<p class="faint">No recorded messages with ${esc(coSel)} yet.</p>`) + pend;
     key = `staff|${coSel}`; count = items.length + pend.length;
   }
@@ -6036,6 +6069,7 @@ document.addEventListener('submit', async (e) => {
       return;
     }
     coSent.push({ msg_id: j.msg_id, to, kind: d.kind, subject, body, at: Date.now() });
+    coHotUntil = Date.now() + 5 * 60000; coFast();
     Object.assign(d, { body: '', subject: '', subj: false, id: null });
     say(`${j.status === 'duplicate' ? 'Already queued' : 'Queued'} as ${j.msg_id}. Delivery shows here once the employee receives it.`, false);
     if ($('co-tolabel').dataset.for === to) coLoadDraft();

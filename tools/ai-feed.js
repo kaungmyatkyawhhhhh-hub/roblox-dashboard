@@ -378,6 +378,24 @@ function publish(cfg, data) {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+  publishLive(data.files || {});
+}
+
+// The chat files also go to the small `live` branch, which the PC worker updates within seconds of each
+// message event. Refreshing it here too means it is never older than this minute feed, even if the worker stops.
+function publishLive(files) {
+  const names = ['arc.json', 'arc-messages.json'].filter((n) => files[n]);
+  if (!names.length) return;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-live-'));
+  try {
+    for (const n of names) fs.writeFileSync(path.join(tmp, n), files[n]);
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
+    const git = (...a) => execFileSync('git', a, { cwd: tmp, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    git('init', '-q', '-b', 'live'); git('add', '-A');
+    git('-c', 'user.name=ai-feed', '-c', 'user.email=ai-feed@users.noreply.github.com', 'commit', '-qm', 'chat update');
+    git('push', '-qf', `https://github.com/${PRIVATE_REPO}.git`, 'live');
+  } catch (e) { console.error(`ai-feed: live branch not updated: ${String(e.stderr || e.message).trim().slice(0, 200)}`); }
+  finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 function schedule(on) {

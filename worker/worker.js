@@ -49,7 +49,7 @@ function privHeaders(request, env) {
   const o = request.headers.get('origin');
   const h = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
     'content-security-policy': "default-src 'none'; sandbox", vary: 'origin' };
-  if (o && allowedOrigin(env).includes(o)) h['access-control-allow-origin'] = o;
+  if (o && allowedOrigin(env).includes(o)) { h['access-control-allow-origin'] = o; h['access-control-expose-headers'] = 'etag'; }
   return h;
 }
 function privJson(body, status, request, env) {
@@ -74,7 +74,7 @@ async function privateRoute(request, env, url) {
   if (origin && !allowedOrigin(env).includes(origin)) return privJson({ error: 'Forbidden' }, 403, request, env);
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: { ...privHeaders(request, env), 'access-control-allow-methods': 'GET, POST',
-      'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '600' } });
+      'access-control-allow-headers': 'authorization, content-type, if-none-match', 'access-control-max-age': '600' } });
   }
   if (!env.DASHBOARD_PASSWORD || !env.PRIVATE_REPO_TOKEN) return privJson({ error: 'Login is not set up yet on the worker.' }, 503, request, env);
 
@@ -113,17 +113,49 @@ async function privateRoute(request, env, url) {
     return privJson({ ok: true }, 200, request, env);
   }
   if (url.pathname === '/ceo/send' && request.method === 'POST') return ceoSend(request, env);
+  if (url.pathname === '/relay/head' && request.method === 'GET') return relayHead(request, env);
   const pm = PRIVATE_PATH.exec(url.pathname);
   if (!pm || request.method !== 'GET') return privJson({ error: 'Not found' }, 404, request, env);
   if (!(await checkSession(request, env))) return privJson({ error: 'Sign in required' }, 401, request, env);
-  const res = await fetch(`https://api.github.com/repos/${PRIVATE_REPO}/contents/${pm[1]}?ref=${PRIVATE_BRANCH}`, {
-    headers: { authorization: `Bearer ${String(env.PRIVATE_REPO_TOKEN).trim()}`, accept: 'application/vnd.github.raw+json',
-      'x-github-api-version': '2022-11-28', 'user-agent': 'roblox-dashboard-private/1.0' },
-  });
+  // Chat files come first from the small `live` branch the PC pushes right after each message event (seconds),
+  // then from the minute feed on `data`. A conditional request (If-None-Match) answered 304 costs no GitHub quota.
+  const gh = (ref) => {
+    const h = { authorization: `Bearer ${String(env.PRIVATE_REPO_TOKEN).trim()}`, accept: 'application/vnd.github.raw+json',
+      'x-github-api-version': '2022-11-28', 'user-agent': 'roblox-dashboard-private/1.0' };
+    const inm = request.headers.get('if-none-match');
+    if (inm && /^(W\/)?"[\w.-]{1,100}"$/.test(inm)) h['if-none-match'] = inm;
+    return fetch(`https://api.github.com/repos/${PRIVATE_REPO}/contents/${pm[1]}?ref=${ref}`, { headers: h });
+  };
+  let res = /^arc/.test(pm[1]) ? await gh('live') : null;
+  if (!res || res.status === 404) res = await gh(PRIVATE_BRANCH);
+  if (res.status === 304) return new Response(null, { status: 304, headers: { ...privHeaders(request, env), etag: res.headers.get('etag') || request.headers.get('if-none-match') || '' } });
   if (res.status === 404) return privJson({ error: 'No data yet' }, 404, request, env);
   if (!res.ok) return privJson({ error: `Private storage returned ${res.status}` }, 502, request, env);
   const ext = pm[1].split('.').pop();
-  return new Response(res.body, { status: 200, headers: { ...privHeaders(request, env), 'content-type': TYPES[ext] } });
+  return new Response(res.body, { status: 200, headers: { ...privHeaders(request, env), 'content-type': TYPES[ext], etag: res.headers.get('etag') || '' } });
+}
+
+// The CEO's PC asks every few seconds whether a new website message exists: one tiny request, signed with
+// CEO_RELAY_KEY (only the PC and this worker hold it). It returns just the `ceo` branch head; the PC fetches
+// the records itself only when that changes. Unchanged answers are conditional (304) and cost no GitHub quota.
+async function relayHead(request, env) {
+  const key = String(env.CEO_RELAY_KEY || '').trim();
+  if (key.length < 32) return privJson({ error: 'Relay not set up.' }, 503, request, env);
+  const ts = String(request.headers.get('x-relay-ts') || ''), sig = String(request.headers.get('x-relay-sig') || '');
+  if (!/^\d{13}$/.test(ts) || Math.abs(Date.now() - Number(ts)) > 120000) return privJson({ error: 'Forbidden' }, 403, request, env);
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const want = b64u(await crypto.subtle.sign('HMAC', k, enc.encode(`relay-head\n${ts}`)));
+  if (want.length !== sig.length || !sameBytes(enc.encode(want), enc.encode(sig))) return privJson({ error: 'Forbidden' }, 403, request, env);
+  const h = { authorization: `Bearer ${String(env.PRIVATE_REPO_TOKEN).trim()}`, accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28', 'user-agent': 'roblox-dashboard-private/1.0' };
+  const inm = request.headers.get('if-none-match');
+  if (inm && /^(W\/)?"[\w.-]{1,100}"$/.test(inm)) h['if-none-match'] = inm;
+  const res = await fetch(`https://api.github.com/repos/${PRIVATE_REPO}/git/ref/heads/ceo`, { headers: h });
+  const out = { 'cache-control': 'no-store', 'content-type': 'application/json', etag: res.headers.get('etag') || inm || '' };
+  if (res.status === 304) return new Response(null, { status: 304, headers: out });
+  if (!res.ok) return privJson({ error: `Private storage returned ${res.status}` }, 502, request, env);
+  const j = await res.json().catch(() => ({}));
+  return new Response(JSON.stringify({ sha: (j.object && j.object.sha) || null }), { status: 200, headers: out });
 }
 
 export default {
@@ -145,7 +177,7 @@ export default {
 
   async fetch(request, env = {}, ctx) {
     const url0 = new URL(request.url);
-    if (/^\/(auth|private|ceo)\//.test(url0.pathname)) return privateRoute(request, env, url0);
+    if (/^\/(auth|private|ceo|relay)\//.test(url0.pathname)) return privateRoute(request, env, url0);
     const cors = { 'access-control-allow-origin': ALLOWED_ORIGIN, vary: 'origin' };
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });
