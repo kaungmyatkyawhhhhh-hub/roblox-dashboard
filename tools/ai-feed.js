@@ -357,7 +357,10 @@ async function assertPrivate(repo) {
 function arcSummary(cfg) {
   const a = cfg.arcSummary;   // local only: { "python": "...python.exe", "script": "C:/ARC-COMMAND-tools/arc_summary.py" }
   if (!a || !a.python || !a.script) return null;
-  try { return Buffer.from(JSON.stringify(JSON.parse(execFileSync(a.python, [a.script], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] })))); } catch { return null; }
+  try {
+    const d = JSON.parse(execFileSync(a.python, [a.script, '--split'], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }));
+    return d.summary ? { 'arc.json': Buffer.from(JSON.stringify(d.summary)), 'arc-messages.json': Buffer.from(JSON.stringify(d.messages)) } : { 'arc.json': Buffer.from(JSON.stringify(d)) };
+  } catch { return null; }
 }
 
 function publish(cfg, data) {
@@ -408,7 +411,7 @@ async function main() {
     if (path.resolve(__filename) !== path.resolve(SELF)) fs.copyFileSync(__filename, SELF);
     if (!fs.existsSync(CONFIG)) fs.writeFileSync(CONFIG, JSON.stringify({ projects: {} }, null, 2) + '\n');
     const data = build(cfg);
-    const arc = arcSummary(cfg); if (arc) data.files['arc.json'] = arc;
+    const arc = arcSummary(cfg); if (arc) Object.assign(data.files, arc);
     console.log(`Found ${data.sessions.length} recent sessions (${data.sessions.filter((s) => s.tool === 'claude').length} Claude Code, ${data.sessions.filter((s) => s.tool === 'codex').length} Codex).`);
     schedule(true);   // scheduled even if the first push fails: it starts working once the private repo exists
     try { await assertPrivate(PRIVATE_REPO); publish(cfg, data); console.log(`\nPublished privately to ${PRIVATE_REPO}.`); } catch (e) {
@@ -419,7 +422,7 @@ async function main() {
   }
   await assertPrivate(PRIVATE_REPO);
   const data = build(cfg);
-  const arc = arcSummary(cfg); if (arc) data.files['arc.json'] = arc;
+  const arc = arcSummary(cfg); if (arc) Object.assign(data.files, arc);
   publish(cfg, data);
 }
 

@@ -87,3 +87,16 @@ Open http://localhost:3000 and enter a username or group IDs. The local server s
 - `scripts/collect.js` is the scheduled collector. `server.js` is the local server, which also proxies the APIs because browsers can't call them directly (CORS).
 - `public/index.html` is the dashboard. It reads `data.json` when it's hosted and the local API otherwise.
 - Only **public** experiences and public stats are shown. Creator Dashboard metrics such as revenue, retention and session length need a Roblox Open Cloud API key and aren't included.
+
+## Development Company tab (`#company`, private)
+
+Same sign-in as Studio. Seven staff (GPT-001, CL-001..CL-006), each conversation from the private
+ARC-COMMAND mailbox (`arc-messages.json`, published by `tools/ai-feed.js` to the private repo), an
+inspector, a task board and all-activity search. Nothing is simulated; unknown stays unknown.
+
+The CEO composer posts to the worker's `POST /ceo/send` (session required, 30 per hour). The worker
+writes each message once, as `ceo/<random id>.json` on the private repo's `ceo` branch, signed with the
+`CEO_RELAY_KEY` secret; the same id twice is a duplicate, never a second message. `worker.py` on the
+PC checks the signature and posts it into ARC-COMMAND as `from: CEO` (signed again with a local key,
+so a file merely claiming to be from the CEO is rejected). Needs `PRIVATE_REPO_TOKEN` with
+Contents: Read and write on the private repo only.

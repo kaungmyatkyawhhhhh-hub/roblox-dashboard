@@ -161,6 +161,72 @@
   .panel-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
   .panel-head .meta { color: var(--ink-3); font-size: 12.5px; }
   .studio-view.locked > :not(#studio-login) { display: none !important; }
+  .co-view.locked > :not(#co-login), .co-view [hidden] { display: none !important; }
+  .co-view:not(.locked) > #co-login { display: none; }
+  .co-top { padding: 16px 22px; display: grid; gap: 12px; }
+  .co-title { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .co-title h2 { margin: 0; }
+  .co-owner { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; color: var(--ink-3); }
+  .co-modes { justify-self: start; max-width: 100%; overflow-x: auto; }
+  .co-modes button { white-space: nowrap; }
+  .co-work { display: grid; grid-template-columns: 230px minmax(0, 1fr) 290px; min-height: 560px; padding: 0; overflow: hidden; }
+  .co-staff { border-right: 1px solid var(--line); padding: 10px; display: grid; gap: 4px; align-content: start; }
+  .co-staff button, .co-card, .co-shot { height: auto; }
+  .co-staff button { text-align: left; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 9px 10px; display: grid; gap: 2px; color: var(--ink); font-size: 12.5px; }
+  .co-staff button:hover { border-color: var(--line); }
+  .co-staff button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .co-staff button[aria-pressed="true"] .faint { color: inherit; opacity: .7; }
+  .co-staff .co-n { display: flex; gap: 6px; align-items: center; }
+  .co-staff .co-n b { font-size: 13px; }
+  .co-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center; }
+  .co-staff button[aria-pressed="true"] .co-badge { background: var(--bg); color: var(--ink); }
+  .co-live { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .co-center { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; max-height: 820px; }
+  .co-tools { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .co-tools input { flex: 1 1 180px; }
+  .co-tools input, .co-tools select, .co-compose input, .co-compose select, .co-compose textarea { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; }
+  .co-thread { overflow-y: auto; padding: 14px; display: grid; gap: 10px; align-content: start; }
+  .co-msg { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; display: grid; gap: 6px; min-width: 0; }
+  .co-msg.mine { border-style: dashed; }
+  .co-msg.hl { outline: 2px solid var(--ink); }
+  .co-mh { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: 12px; }
+  .co-mh b { font-size: 12.5px; }
+  .co-k { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+  .co-subj { font-weight: 600; overflow-wrap: anywhere; }
+  .co-body { overflow-wrap: anywhere; line-height: 1.5; }
+  .co-body .co-h { font-weight: 600; margin-top: 6px; }
+  .co-body .co-li { padding-left: 12px; }
+  .co-body .co-gap { height: 6px; }
+  .co-body code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; }
+  .co-body pre { margin: 6px 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+  .co-body pre code { border: 0; padding: 0; background: none; white-space: pre; }
+  .co-msg details > summary { cursor: pointer; font-size: 12px; color: var(--ink-3); }
+  .co-dl { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-3); }
+  .co-dl span { border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+  .co-compose { border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 8px; }
+  .co-compose textarea { resize: vertical; min-height: 64px; }
+  .co-crow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .co-compose button[type="submit"] { height: 34px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; }
+  .co-compose button[disabled] { opacity: .5; }
+  .co-insp { border-left: 1px solid var(--line); padding: 14px; display: grid; gap: 12px; align-content: start; font-size: 12.5px; overflow-y: auto; max-height: 820px; }
+  .co-insp h3 { font-size: 12px; margin: 0 0 4px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .co-insp .arc-line { overflow-wrap: anywhere; }
+  .co-shot { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; padding: 0; background: none; display: block; width: 100%; }
+  .co-shot img { width: 100%; display: block; aspect-ratio: 16/10; object-fit: cover; }
+  .co-board { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; padding: 14px 22px 20px; overflow-x: auto; }
+  .co-col h3 { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 8px; color: var(--ink-3); }
+  .co-col { display: grid; gap: 8px; align-content: start; }
+  .co-card { text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: transparent; color: var(--ink); font-size: 12px; display: grid; gap: 3px; }
+  .co-card:hover { border-color: var(--ink); }
+  .co-card b { overflow-wrap: anywhere; }
+  @media (max-width: 1000px) {
+    .co-work { grid-template-columns: minmax(0, 1fr); }
+    .co-staff { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; gap: 6px; }
+    .co-staff button { flex: none; min-width: 150px; }
+    .co-insp { border-left: 0; border-top: 1px solid var(--line); max-height: none; }
+    .co-center { max-height: none; }
+    .co-thread { max-height: 70vh; }
+  }
   .studio-view:not(.locked) > #studio-login { display: none; }
   .studio-login-form { display: flex; gap: 10px; padding: 16px 22px 4px; flex-wrap: wrap; }
   .studio-login-form input { flex: 1 1 220px; max-width: 360px; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
@@ -1128,8 +1194,9 @@
   @media (max-width: 520px) { .tabs button { padding: 0 10px; } .est-out { grid-template-columns: 1fr; } }
   @media (max-width: 720px) {
     .bar { flex-wrap: wrap; row-gap: 8px; }
-    .tabs { order: 10; width: 100%; margin-left: 0; }
-    .tabs button { flex: 1; }
+    .tabs { order: 10; width: 100%; margin-left: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { flex: 1 0 auto; white-space: nowrap; }
     .bar .spacer { display: block; margin-left: auto; }
   }
   .panel.store { min-width: 0; }
@@ -1534,7 +1601,7 @@
 <canvas class="eq-bottom" id="eq-bottom" aria-hidden="true"></canvas>
 <header class="bar">
   <div class="brand"><span class="mark"></span><a class="who-bar" id="owner-link" target="_blank" rel="noopener"><img id="avatar" alt="" hidden><b id="owner">Experience Overview</b><span id="owner-sub"></span></a></div>
-  <nav class="tabs" aria-label="Views"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="money" aria-pressed="false">Monetization</button><button type="button" data-tab="compare" aria-pressed="false">Compare</button><button type="button" data-tab="reports" aria-pressed="false">Reports</button><button type="button" data-tab="studio" aria-pressed="false">Studio<i class="studio-dot" id="studio-dot" hidden></i></button></nav>
+  <nav class="tabs" aria-label="Views"><button type="button" data-tab="overview" aria-pressed="true">Overview</button><button type="button" data-tab="money" aria-pressed="false">Monetization</button><button type="button" data-tab="compare" aria-pressed="false">Compare</button><button type="button" data-tab="reports" aria-pressed="false">Reports</button><button type="button" data-tab="studio" aria-pressed="false">Studio<i class="studio-dot" id="studio-dot" hidden></i></button><button type="button" data-tab="company" aria-pressed="false">Development Company</button></nav>
   <span class="spacer"></span>
   <form id="form">
     <div class="field"><label for="user">Creator</label><input id="user" placeholder="Username or ID" autocomplete="off"></div>
@@ -1787,6 +1854,47 @@
       </section>
     </div>
   </div>
+  <div class="view co-view locked" data-view="company" id="co-view" hidden>
+    <section class="panel studio-login" id="co-login">
+      <div class="panel-head"><h2>Development Company is private</h2><span class="meta">Same sign-in as Studio</span></div>
+      <form class="studio-login-form" autocomplete="on">
+        <input type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" maxlength="200" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="est-note" id="co-login-msg" role="status"></p>
+    </section>
+    <section class="panel co-top">
+      <div class="co-title"><div><h2>Development Company</h2><span class="meta" id="co-meta"></span></div><div class="floor-tools"><span class="co-owner">Owner · CEO</span><button type="button" class="studio-signout">Sign out</button></div></div>
+      <div class="seg co-modes" id="co-modes"><button type="button" data-co-mode="staff" aria-pressed="true">Workspace</button><button type="button" data-co-mode="all" aria-pressed="false">All company activity</button><button type="button" data-co-mode="board" aria-pressed="false">Task board</button></div>
+    </section>
+    <section class="panel co-work" id="co-work">
+      <nav class="co-staff" id="co-staff" aria-label="Staff"></nav>
+      <div class="co-center">
+        <div class="co-tools" id="co-tools" hidden><input id="co-q" type="search" placeholder="Search all messages" autocomplete="off" aria-label="Search"><select id="co-f" aria-label="Employee"><option value="">Everyone</option></select><select id="co-t" aria-label="Type"><option value="">All types</option><option value="task">Tasks</option><option value="message">Messages</option><option value="reply">Replies</option><option value="ceo">From the CEO</option></select></div>
+        <div class="co-thread" id="co-thread" aria-live="polite"></div>
+        <form class="co-compose" id="co-compose" autocomplete="off">
+          <div class="co-crow"><select id="co-to" aria-label="Send to"></select><div class="seg" id="co-kind"><button type="button" data-kind="message" aria-pressed="true">Message</button><button type="button" data-kind="task" aria-pressed="false">Assign task</button></div></div>
+          <input id="co-subj" maxlength="120" placeholder="Subject (optional)" aria-label="Subject">
+          <textarea id="co-body" maxlength="8000" rows="3" placeholder="Write to the employee. It goes through ARC-COMMAND, signed as the CEO." aria-label="Message" required></textarea>
+          <div class="co-crow"><span class="faint" id="co-status" role="status"></span><button type="submit" id="co-send">Send</button></div>
+        </form>
+      </div>
+      <aside class="co-insp" id="co-insp"></aside>
+    </section>
+    <section class="panel" id="co-board-panel" hidden>
+      <div class="panel-head"><h2>Task board</h2><span class="meta">Built only from recorded ARC messages and replies · click a card to open its record</span></div>
+      <div class="co-board" id="co-board"></div>
+    </section>
+    <section class="panel arc-panel" id="arc-panel">
+      <div class="panel-head"><h2>ARC COMMAND</h2><span class="meta" id="arc-meta"></span></div>
+      <div class="arc-beats" id="arc-beats"></div>
+      <div class="arc-grid" id="arc-grid"></div>
+      <div class="arc-lists">
+        <div><h3>Messages and acknowledgments</h3><ul class="arc-events" id="arc-events"></ul></div>
+        <div><h3>CEO decisions and milestones</h3><ul class="arc-events" id="arc-decisions"></ul></div>
+      </div>
+    </section>
+  </div>
   <div class="view studio-view locked" data-view="studio" id="studio-view" hidden>
     <section class="panel studio-login" id="studio-login">
       <div class="panel-head"><h2>Studio is private</h2><span class="meta">Live AI and ARC COMMAND activity</span></div>
@@ -1803,15 +1911,6 @@
       </div>
       <div class="floor" id="floor"></div>
       <div class="floor-bar" id="floor-bar"></div>
-    </section>
-    <section class="panel arc-panel" id="arc-panel">
-      <div class="panel-head"><h2>ARC COMMAND</h2><span class="meta" id="arc-meta"></span></div>
-      <div class="arc-beats" id="arc-beats"></div>
-      <div class="arc-grid" id="arc-grid"></div>
-      <div class="arc-lists">
-        <div><h3>Messages and acknowledgments</h3><ul class="arc-events" id="arc-events"></ul></div>
-        <div><h3>CEO decisions and milestones</h3><ul class="arc-events" id="arc-decisions"></ul></div>
-      </div>
     </section>
     <section class="panel screens-panel" id="screens-panel" hidden>
       <div class="panel-head"><h2>Live screens</h2><span class="meta">What the agents are looking at · Studio captures, renders, images</span></div>
@@ -4252,8 +4351,8 @@ const ROBLOX_CUT = 0.3;          // Roblox keeps 30% of game pass and developer 
 const DEVEX_USD = 0.0038;        // Developer Exchange rate, USD per Robux (2025)
 const TIERS = [[1, 25], [26, 50], [51, 100], [101, 250], [251, 500], [501, Infinity]];
 const robux = (v) => `R$ ${fmt.format(Math.round(v))}`;
-const VIEW_HASH = { money: '#monetization', compare: '#compare', reports: '#reports', studio: '#studio' };
-let view = Object.keys(VIEW_HASH).find((k) => VIEW_HASH[k] === location.hash) || (['money', 'compare', 'reports', 'studio'].includes(load('rgo.view')) && !location.hash ? load('rgo.view') : 'overview');
+const VIEW_HASH = { money: '#monetization', compare: '#compare', reports: '#reports', studio: '#studio', company: '#company' };
+let view = Object.keys(VIEW_HASH).find((k) => VIEW_HASH[k] === location.hash) || (['money', 'compare', 'reports', 'studio', 'company'].includes(load('rgo.view')) && !location.hash ? load('rgo.view') : 'overview');
 let est = { rate: Number(load('rgo.rate')) || 1, avg: Number(load('rgo.avg')) || 0 };
 
 function setView(v) {
@@ -4261,11 +4360,13 @@ function setView(v) {
   store('rgo.view', v);
   if (!/^#game-/.test(location.hash)) history.replaceState(null, '', VIEW_HASH[v] || location.pathname + location.search);
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === v));
+  const tb = document.querySelector(`.tabs [data-tab="${v}"]`), bar = tb && tb.parentElement;
+  if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = tb.offsetLeft - (bar.clientWidth - tb.offsetWidth) / 2;
   document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== v; });
   if (v === 'money' && data) renderMoney(data.games);
   if (v === 'compare' && data) renderCompare(data.games);
   if (v === 'reports' && data) renderReports(data.games);
-  if (v === 'studio') { renderStudio(); loadAi(); }
+  if (v === 'studio' || v === 'company') { renderStudio(); loadAi(); }
   if (v === 'overview' && data) { animateChart = true; render(); }
 }
 
@@ -5217,7 +5318,7 @@ let studioToken = null, studioExp = 0, studioErr = '', studioLoadedAt = 0;
 const shotCache = new Map();   // file -> blob URL
 const proxyBase = () => ((data && data.liveProxy) || '').replace(/\/$/, '');
 function studioLocked(msg) {
-  studioToken = null; studioExp = 0; ai = null; arc = null;
+  studioToken = null; studioExp = 0; ai = null; arc = null; arcMsgs = null; arcMsgsHash = ''; coSent = [];
   for (const u of shotCache.values()) URL.revokeObjectURL(u);
   shotCache.clear();
   if (msg != null) studioErr = msg;
@@ -5239,11 +5340,17 @@ async function loadAi() {
       if (ja && Array.isArray(ja.sessions)) { ja.sessions.forEach((x) => { x.tool = cleanTool(x.tool); }); ai = ja; }
       else if (a.status === 404) ai = null;
       if (jb && Array.isArray(jb.employees)) arc = jb; else if (b.status === 404) arc = null;
+      if (arc && arc.messages_hash && arc.messages_hash !== arcMsgsHash) {
+        const r = await privFetch('/private/arc-messages.json');
+        const jm = r.ok ? await r.json() : null;
+        if (jm && Array.isArray(jm.messages)) { arcMsgs = jm; arcMsgsHash = arc.messages_hash; coMsgNote = ''; }
+        else coMsgNote = r.status === 404 ? 'Message history needs the updated Cloudflare worker (not deployed yet).' : `Message history unavailable (${r.status}).`;
+      }
       studioLoadedAt = Date.now(); studioErr = '';
     } catch (e) { if (studioToken) studioErr = 'Can’t reach the private data right now; showing the last copy.'; }
   }
   renderStudio();
-  if (studioToken) aiTimer = setTimeout(loadAi, view === 'studio' ? 30000 : 5 * 60000);
+  if (studioToken) aiTimer = setTimeout(loadAi, view === 'studio' || view === 'company' ? 30000 : 5 * 60000);
 }
 async function studioSignIn(pw) {
   $('studio-login-msg').textContent = 'Signing in…';
@@ -5257,13 +5364,14 @@ async function studioSignIn(pw) {
   } catch (e) { studioErr = e.message === 'Failed to fetch' ? 'Can’t reach the login service right now.' : e.message; renderStudio(); }
 }
 document.addEventListener('submit', (e) => {
-  if (e.target.id !== 'studio-login-form') return;
+  if (!e.target.classList.contains('studio-login-form')) return;
   e.preventDefault();
-  const pw = $('studio-pw').value; $('studio-pw').value = '';
+  const inp = e.target.querySelector('input[type="password"]');
+  const pw = inp.value; inp.value = '';
   if (pw) studioSignIn(pw);
 });
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('#studio-signout')) return;
+  if (!e.target.closest('.studio-signout')) return;
   const tok = studioToken;
   if (tok) fetch(`${proxyBase()}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${tok}` }, credentials: 'omit' }).catch(() => {});
   studioLocked('Signed out.');
@@ -5287,6 +5395,7 @@ const tokFmt = (v) => compact.format(Math.round(v || 0));
 const durText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days ${Math.floor((m % 1440) / 60)} h`; };
 function renderStudio() {
   if (!$('ai-now')) return;
+  renderCompany();
   const locked = !studioToken;
   $('studio-view').classList.toggle('locked', locked);
   $('studio-login-msg').textContent = studioErr || (locked ? 'Enter the studio password.' : '');
@@ -5485,6 +5594,195 @@ function renderArc() {
   $('arc-events').innerHTML = (arc.events || []).slice(0, 14).map((v) => `<li><span class="faint">${esc(agoText(tsOf(v.at)))}</span> · <b>${esc(v.who)}</b> ${esc(v.what)} <span class="faint">${esc(v.msg_id)}</span></li>`).join('') || '<li class="faint">None yet.</li>';
   $('arc-decisions').innerHTML = (arc.decisions || []).slice().reverse().map((v) => `<li><span class="faint">${esc(v.date)}</span> · ${esc(v.text)}</li>`).join('') || '<li class="faint">None yet.</li>';
 }
+
+// ---- Development Company: staff workspace over the private ARC-COMMAND mailbox ----
+// Everything shown comes from recorded mailbox files (arc-messages.json) and session activity (ai.json).
+// Nothing is simulated: unknown stays "unknown". The CEO composer posts through the worker's /ceo/send,
+// which stores each message once under a random id; the PC signs it into ARC-COMMAND as from: CEO.
+let arcMsgs = null, arcMsgsHash = '', coSent = [], coMode = 'staff', coSel = load('rgo.coSel') || 'GPT-001', coKind = 'message';
+let coMsgNote = '', coDraftId = null, coSending = false, coHl = '', coOpen = new Set(), coHtml = {};
+let coSeen = (() => { try { return JSON.parse(load('rgo.coSeen') || '{}') || {}; } catch { return {}; } })();
+const CO_STAFF = [['GPT-001', 'HR & Strategic Director'], ['CL-001', 'Market Intelligence'], ['CL-002', 'Lead Game Designer'], ['CL-003', 'Economy & Monetization'], ['CL-004', 'Lead Programmer & Technical Director'], ['CL-005', 'Programmer'], ['CL-006', 'Independent QA']];
+const CO_CL = CO_STAFF.slice(1).map((x) => x[0]);
+const exactTime = (t) => (t ? new Date(t).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'time unknown');
+function mdSafe(src) {   // escape first, then add a few tags of our own: no HTML from messages ever reaches the page
+  return String(src || '').split('```').map((part, i) => {
+    if (i % 2) { const nl = part.indexOf('\n'); const code = nl >= 0 && /^[\w+.-]{0,20}$/.test(part.slice(0, nl)) ? part.slice(nl + 1) : part; return `<pre><code>${esc(code.replace(/\n$/, ''))}</code></pre>`; }
+    return esc(part).split('\n').map((line) => {
+      const l = line.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      const h = l.match(/^#{1,4}\s+(.*)$/);
+      if (h) return `<div class="co-h">${h[1]}</div>`;
+      if (/^\s*[-*]\s+/.test(l)) return `<div class="co-li">• ${l.replace(/^\s*[-*]\s+/, '')}</div>`;
+      if (/^\s*\d+[.)]\s+/.test(l)) return `<div class="co-li">${l}</div>`;
+      return l.trim() ? `<div>${l}</div>` : '<div class="co-gap"></div>';
+    }).join('');
+  }).join('');
+}
+const coMsgs = () => (arcMsgs && arcMsgs.messages) || [];
+const involves = (m, id) => m.from === id || m.to === id || (m.to === 'ALL' && id !== 'GPT-001');
+function coEmpState(e, now) {
+  if (!e || !arc) return 'unknown';
+  const arcFresh = now - tsOf(arc.generatedAt) < ARC_STALE, aiFresh = ai && now - ai.generatedAt < ARC_STALE;
+  const act = aiFresh ? sessionActivity(e.project, e.title_not) : 0;
+  if (!arcFresh) return 'unknown';
+  if ((e.running || []).length || (act && now - act < ARC_WORKING)) return 'working';
+  if ((e.unreachable || []).length) return 'unreachable';
+  if ((e.queued || []).length) return 'queued';
+  if (e.blocked) return 'blocked';
+  return act || e.last_reply ? 'idle' : 'unknown';
+}
+function coSessions(e) {   // only the employee's own mapped folder; the dispatcher's sessions are excluded
+  if (!e || !e.project) return [];
+  return ((ai && ai.sessions) || []).filter((x) => x.project === e.project && !(e.title_not && String(x.title || '').toLowerCase().startsWith(e.title_not)));
+}
+function coReplies(id) { return coMsgs().filter((r) => r.type === 'reply' && r.reply_to === id); }
+function coCard(m, opts = {}) {
+  const isReply = m.type === 'reply';
+  const kind = isReply ? m.kind || 'reply' : m.task_id ? 'task' : 'message';
+  const long = (m.body || '').length > 1400;
+  const key = `${m.id}|${m.from}`;
+  const body = `<div class="co-body">${mdSafe(m.body)}${m.cut ? '<div class="faint">(cut: the full text is in ARC-COMMAND)</div>' : ''}</div>`;
+  let dl = '';
+  if (!isReply && m.delivery) {
+    dl = Object.entries(m.delivery).filter(([t]) => !opts.only || t === opts.only || m.to !== 'ALL').map(([t, d]) => {
+      const reps = coReplies(m.id).filter((r) => r.from === t).map((r) => `${esc(r.kind)} ${esc(exactTime(tsOf(r.at)))}`);
+      const st = d.received ? `received ${esc(exactTime(tsOf(d.received)))}` : d.dispatch === 'unreachable' ? 'not delivered (session not reachable)' : d.dispatch === 'sent_unconfirmed' ? 'sent, not confirmed' : 'waiting for delivery';
+      return `<span>${esc(t)}: ${st}${reps.length ? ` · ${reps.join(' · ')}` : ''}</span>`;
+    }).join('');
+  }
+  return `<article class="co-msg${m.from === 'CEO' ? ' mine' : ''}${coHl === m.id ? ' hl' : ''}" data-msg="${esc(m.id)}">
+    <div class="co-mh"><b>${esc(m.from)}</b><span class="faint">→ ${esc(m.to === 'ALL' ? 'all staff' : m.to)}</span><span class="co-k">${esc(kind)}</span><span class="faint">${esc(m.id)}${m.task_id && m.task_id !== m.id ? ` · task ${esc(m.task_id)}` : ''}</span><span class="faint" title="${esc(m.at_kind || '')}">${esc(exactTime(tsOf(m.at)))}${m.at_kind === 'first seen' ? ' (first seen)' : ''}</span></div>
+    ${m.subject ? `<div class="co-subj">${esc(m.subject)}</div>` : ''}
+    ${long ? `<details data-open="${esc(key)}"${coOpen.has(key) ? ' open' : ''}><summary>Show the full ${isReply ? 'report' : 'message'} (${fmt.format(m.body.length)} characters)</summary>${body}</details>` : body}
+    ${dl ? `<div class="co-dl">${dl}</div>` : ''}
+  </article>`;
+}
+function coSet(id, html) { if (coHtml[id] !== html) { coHtml[id] = html; $(id).innerHTML = html; } }
+function coBoard() {
+  const tasks = new Map();
+  for (const m of coMsgs()) {
+    if (m.type !== 'message' || (!m.task_id && m.from !== 'GPT-001' && m.from !== 'CEO')) continue;
+    const tid = m.task_id || m.id;
+    for (const [t, d] of Object.entries(m.delivery || {})) {
+      const k = `${tid}|${t}`;
+      const reps = coReplies(m.id).filter((r) => r.from === t).sort((a, b) => tsOf(a.at) - tsOf(b.at));
+      const last = reps[reps.length - 1];
+      const later = last && last.kind === 'report' && coMsgs().some((x) => x.type === 'message' && (x.task_id || x.id) === tid && x.id !== m.id && x.from === m.from && tsOf(x.at) > tsOf(last.at));
+      const col = !d.received ? 'queued' : !last || last.kind === 'ack' ? 'progress' : last.kind === 'blocked' || last.kind === 'question' ? 'blocked' : later ? 'done' : 'review';
+      const prev = tasks.get(k);
+      if (!prev || tsOf(m.at) >= tsOf(prev.m.at)) tasks.set(k, { m, t, col, last, tid });
+    }
+  }
+  const cols = [['queued', 'Queued'], ['progress', 'In progress'], ['blocked', 'Blocked / question'], ['review', 'Review (report sent)'], ['done', 'Done (assigner followed up)']];
+  return cols.map(([c, name]) => {
+    const items = [...tasks.values()].filter((x) => x.col === c).sort((a, b) => tsOf(b.m.at) - tsOf(a.m.at));
+    return `<div class="co-col"><h3>${name} · ${items.length}</h3>${items.slice(0, 40).map((x) => `<button type="button" class="co-card" data-open-msg="${esc(x.m.id)}" data-open-who="${esc(x.t)}"><b>${esc(x.tid)}</b><span>${esc(x.m.subject || '')}</span><span class="faint">${esc(x.t)} · from ${esc(x.m.from)}${x.last ? ` · ${esc(x.last.kind)} ${esc(agoText(tsOf(x.last.at)))}` : ''}</span></button>`).join('') || '<span class="faint">None</span>'}</div>`;
+  }).join('');
+}
+function renderCompany() {
+  if (!$('co-view')) return;
+  const locked = !studioToken;
+  $('co-view').classList.toggle('locked', locked);
+  $('co-login-msg').textContent = studioErr || (locked ? 'Enter the studio password.' : '');
+  if (locked) { coHtml = {}; return; }
+  const now = Date.now(), msgs = coMsgs();
+  const emp = (id) => ((arc && arc.employees) || []).find((e) => e.id === id);
+  $('co-meta').textContent = !arc ? 'No ARC data yet' : `${now - tsOf(arc.generatedAt) < ARC_STALE ? 'Updated' : 'STALE: last update'} ${agoText(tsOf(arc.generatedAt))} · ${fmt.format(msgs.length)} recorded messages · refreshes every 30 s`;
+  document.querySelectorAll('#co-modes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.coMode === coMode));
+  $('co-work').hidden = coMode === 'board';
+  $('co-board-panel').hidden = coMode !== 'board';
+  $('co-tools').hidden = coMode !== 'all';
+  // sidebar
+  coSet('co-staff', CO_STAFF.map(([id, role]) => {
+    const mine = msgs.filter((m) => involves(m, id));
+    const newest = Math.max(0, ...mine.map((m) => tsOf(m.at)));
+    if (coSeen[id] == null && arcMsgs) coSeen[id] = newest;
+    const unread = mine.filter((m) => tsOf(m.at) > (coSeen[id] || 0) && m.from !== 'CEO').length;
+    const e = emp(id), live = coSessions(e).filter((x) => ai && now - ai.generatedAt < ARC_STALE && now - x.lastAt < 10 * 60000).length;
+    const st = id === 'GPT-001' ? `last mailbox activity ${newest ? agoText(newest) : 'unknown'}` : `${coEmpState(e, now)}${live ? ` · ${live} session${live > 1 ? 's' : ''} active` : ''}`;
+    return `<button type="button" data-co-staff="${id}" aria-pressed="${coMode === 'staff' && coSel === id}"><span class="co-n"><b>${id}</b>${live ? '<i class="co-live" title="session active now"></i>' : ''}${unread ? `<span class="co-badge" title="new since you last opened">${unread}</span>` : ''}</span><span class="faint">${esc(role)}</span><span class="faint">${esc(st)}</span></button>`;
+  }).join(''));
+  if (coMode === 'staff' && arcMsgs) { const n = Math.max(0, ...msgs.filter((m) => involves(m, coSel)).map((m) => tsOf(m.at))); if (n > (coSeen[coSel] || 0)) { coSeen[coSel] = n; store('rgo.coSeen', JSON.stringify(coSeen)); } }
+  // composer recipients (built once)
+  if (!$('co-to').options.length) $('co-to').innerHTML = CO_CL.map((id) => `<option value="${id}">${id} · ${esc(CO_STAFF.find((x) => x[0] === id)[1])}</option>`).join('') + '<option value="ALL">All staff (message only)</option>';
+  if (!$('co-f').dataset.built) { $('co-f').insertAdjacentHTML('beforeend', [...CO_STAFF.map((x) => x[0]), 'CEO'].map((id) => `<option value="${id}">${id}</option>`).join('')); $('co-f').dataset.built = '1'; }
+  // center
+  let list, pending = coSent.filter((x) => !msgs.some((m) => m.id === x.msg_id));
+  if (coMode === 'all') {
+    const q = $('co-q').value.trim().toLowerCase(), f = $('co-f').value, t = $('co-t').value;
+    list = msgs.filter((m) => (!f || m.from === f || m.to === f || (m.to === 'ALL' && f !== 'GPT-001'))
+      && (!t || (t === 'reply' ? m.type === 'reply' : t === 'task' ? m.type === 'message' && m.task_id : t === 'message' ? m.type === 'message' && !m.task_id : m.from === 'CEO'))
+      && (!q || `${m.id} ${m.task_id || ''} ${m.from} ${m.to} ${m.subject} ${m.body}`.toLowerCase().includes(q))).slice().reverse();
+    coSet('co-thread', !arcMsgs ? `<p class="faint">${esc(coMsgNote || 'Loading the company mailbox…')}</p>` : list.length ? list.slice(0, 120).map((m) => coCard(m)).join('') + (list.length > 120 ? `<p class="faint">Showing the newest 120 of ${list.length}. Search to narrow it.</p>` : '') : '<p class="faint">No recorded messages match.</p>');
+  } else if (coMode === 'staff') {
+    list = msgs.filter((m) => involves(m, coSel));
+    pending = pending.filter((x) => x.to === coSel || x.to === 'ALL');
+    const pend = pending.map((x) => `<article class="co-msg mine"><div class="co-mh"><b>CEO</b><span class="faint">→ ${esc(x.to === 'ALL' ? 'all staff' : x.to)}</span><span class="co-k">${esc(x.kind)}</span><span class="faint">${esc(x.msg_id)} · sent from this page ${esc(exactTime(x.at))}</span></div>${x.subject ? `<div class="co-subj">${esc(x.subject)}</div>` : ''}<div class="co-body">${mdSafe(x.body)}</div><div class="co-dl"><span>Waiting for the PC to post it into ARC-COMMAND (about 2 min while the worker runs)</span></div></article>`).join('');
+    coSet('co-thread', (!arcMsgs ? `<p class="faint">${esc(coMsgNote || 'Loading the company mailbox…')}</p>` : list.length ? list.map((m) => coCard(m, { only: coSel })).join('') : '<p class="faint">No recorded messages with this employee yet.</p>') + pend);
+  }
+  const isGpt = coSel === 'GPT-001' && coMode === 'staff';
+  $('co-compose').hidden = coMode === 'board';
+  $('co-body').placeholder = isGpt ? 'GPT-001 works in ChatGPT and is not reachable from here. Pick an employee to write to.' : 'Write to the employee. It goes through ARC-COMMAND, signed as the CEO.';
+  // inspector
+  if (coMode === 'staff') {
+    const e = emp(coSel), role = (CO_STAFF.find((x) => x[0] === coSel) || [])[1];
+    let h = `<div><h3>${esc(coSel)}</h3><div>${esc(role || '')}</div></div>`;
+    if (coSel === 'GPT-001') {
+      const last = Math.max(0, ...msgs.filter((m) => m.from === 'GPT-001').map((m) => tsOf(m.at)));
+      h += `<div><h3>Presence</h3><div class="arc-line">Works in ChatGPT; no live presence is recorded here.</div><div class="arc-line"><span class="faint">Last recorded mailbox activity:</span> ${last ? `${esc(exactTime(last))} (${esc(agoText(last))})` : 'unknown'}</div></div>`;
+      h += `<div><h3>Recent assignments</h3>${msgs.filter((m) => m.from === 'GPT-001' && m.type === 'message').slice(-6).reverse().map((m) => `<div class="arc-line"><a href="#company" data-open-msg="${esc(m.id)}" data-open-who="GPT-001">${esc(m.id)}</a> → ${esc(m.to)}</div>`).join('') || '<div class="faint">None recorded</div>'}</div>`;
+    } else if (e) {
+      const cur = (e.running || [])[0] || (e.open || []).slice(-1)[0];
+      const act = ai && now - ai.generatedAt < ARC_STALE ? sessionActivity(e.project, e.title_not) : 0;
+      const shots = coSessions(e).filter((x) => x.shots && x.shots.length).map((x) => ({ x, sh: x.shots[x.shots.length - 1] })).sort((a, b) => b.sh.t - a.sh.t)[0];
+      h += `<div><h3>State</h3><div class="arc-line"><span class="arc-state ${coEmpState(e, now)}">${coEmpState(e, now)}</span> <span class="arc-mode">${e.mode === 'cli-worker' ? 'CLI worker' : 'Desktop'}</span></div></div>`;
+      h += `<div><h3>Current task</h3><div class="arc-line">${cur ? `<a href="#company" data-open-msg="${esc(cur.msg_id)}" data-open-who="${esc(coSel)}">${esc(cur.msg_id)}</a>${cur.subject ? ` · ${esc(cur.subject)}` : ''} <span class="faint">since ${esc(exactTime(tsOf(cur.since)))}</span>` : 'None open'}</div>${(e.queued || []).length ? `<div class="arc-line"><span class="faint">Queued:</span> ${e.queued.map((q) => esc(q.msg_id)).join(', ')}</div>` : ''}</div>`;
+      h += `<div><h3>Checklist and progress</h3><div class="arc-line faint">No checklist or step progress recorded, so progress is unknown.</div></div>`;
+      h += `<div><h3>Dependencies</h3><div class="arc-line faint">None recorded</div></div>`;
+      h += `<div><h3>Latest activity</h3><div class="arc-line"><span class="faint">Session:</span> ${esc(ai && now - ai.generatedAt < ARC_STALE ? (act ? exactTime(act) : 'none in 7 days') : 'unknown (no fresh data)')}</div><div class="arc-line"><span class="faint">Last received:</span> ${esc(e.last_receipt ? `${e.last_receipt.msg_id} · ${exactTime(tsOf(e.last_receipt.at))}` : 'never')}</div><div class="arc-line"><span class="faint">Last reply:</span> ${esc(e.last_reply ? `${e.last_reply.kind} · ${e.last_reply.msg_id} · ${exactTime(tsOf(e.last_reply.at))}` : 'none')}</div></div>`;
+      h += `<div><h3>Latest screen</h3>${shots ? `<button type="button" class="co-shot" data-desk-shot="${esc(shots.sh.file)}" title="Open the gallery"><img src="${esc(shotUrl(shots.sh.file))}" alt="${esc(shots.sh.caption || 'screen')}"></button><div class="faint">${esc(shots.sh.caption || '')} · ${esc(exactTime(shots.sh.t))} · ${shots.x.shots.length} in gallery</div>` : '<div class="faint">No screen captured by this employee’s session</div>'}</div>`;
+    } else h += '<div class="faint">No ARC status yet.</div>';
+    coSet('co-insp', h);
+  } else coSet('co-insp', `<div><h3>Company</h3><div class="arc-line">Owner: CEO</div><div class="arc-line">${CO_STAFF.length} staff · ${fmt.format(msgs.length)} recorded messages</div></div><div><h3>Infrastructure</h3><div class="arc-line faint">Worker and dispatcher heartbeats are in the ARC COMMAND panel below. They are infrastructure, not staff.</div></div>`);
+  if (coMode === 'board') coSet('co-board', coBoard());
+  if (coHl) { const el = document.querySelector(`#co-thread [data-msg="${CSS.escape(coHl)}"]`); if (el) { el.scrollIntoView({ block: 'center' }); coHl = ''; } }
+}
+document.addEventListener('click', (e) => {
+  const st = e.target.closest('[data-co-staff]');
+  if (st) { coMode = 'staff'; coSel = st.dataset.coStaff; store('rgo.coSel', coSel); if (CO_CL.includes(coSel)) $('co-to').value = coSel; renderCompany(); $('co-thread').scrollTop = 1e9; return; }
+  const md = e.target.closest('[data-co-mode]');
+  if (md) { coMode = md.dataset.coMode; renderCompany(); return; }
+  const op = e.target.closest('[data-open-msg]');
+  if (op) { e.preventDefault(); coMode = 'staff'; coSel = op.dataset.openWho; coHl = op.dataset.openMsg; if (CO_CL.includes(coSel)) $('co-to').value = coSel; coHtml['co-thread'] = null; renderCompany(); return; }
+  const k = e.target.closest('#co-kind [data-kind]');
+  if (k) { coKind = k.dataset.kind; document.querySelectorAll('#co-kind button').forEach((b) => b.setAttribute('aria-pressed', b === k)); $('co-send').textContent = coKind === 'task' ? 'Assign task' : 'Send'; }
+});
+document.addEventListener('toggle', (e) => { const k = e.target.dataset && e.target.dataset.open; if (k) { if (e.target.open) coOpen.add(k); else coOpen.delete(k); coHtml['co-thread'] = null; } }, true);
+['co-q', 'co-f', 'co-t'].forEach((id) => document.addEventListener('input', (e) => { if (e.target.id === id) renderCompany(); }));
+document.addEventListener('input', (e) => { if (['co-body', 'co-subj', 'co-to'].includes(e.target.id) && !coSending) $('co-status').textContent = ''; });
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'co-compose') return;
+  e.preventDefault();
+  if (coSending || !studioToken) return;
+  const to = $('co-to').value, body = $('co-body').value.trim(), subject = $('co-subj').value.trim();
+  if (!body) { $('co-status').textContent = 'Write a message first.'; return; }
+  if (to === 'ALL' && coKind === 'task') { $('co-status').textContent = 'A task needs one owner. Pick one employee.'; return; }
+  // One id per draft: pressing Send again after a network error re-sends the same id, which the
+  // worker and the PC both treat as the same message, so it can never be delivered twice.
+  if (!coDraftId) coDraftId = crypto.randomUUID();
+  coSending = true; $('co-send').disabled = true; $('co-status').textContent = 'Sending…';
+  try {
+    const res = await fetch(`${proxyBase()}/ceo/send`, { method: 'POST', headers: { authorization: `Bearer ${studioToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ client_id: coDraftId, to, kind: coKind, subject, body }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (res.status === 401) { studioLocked('Your session ended. Sign in again. Your draft is kept.'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { if (res.status === 400 || res.status === 429) coDraftId = null; $('co-status').textContent = j.error || `Not sent (${res.status}).`; return; }
+    coSent.push({ msg_id: j.msg_id, to, kind: coKind, subject, body, at: Date.now() });
+    $('co-body').value = ''; $('co-subj').value = ''; coDraftId = null;
+    $('co-status').textContent = `${j.status === 'duplicate' ? 'Already queued' : 'Queued'} as ${j.msg_id}. The PC posts it into ARC-COMMAND within about 2 minutes.`;
+    coHtml['co-thread'] = null; renderCompany();
+  } catch { $('co-status').textContent = 'Network problem: not sure it arrived. Press Send again. It cannot create a second copy.'; }
+  finally { coSending = false; $('co-send').disabled = false; }
+});
 
 // ---- Live screens: the latest images each agent worked with ----
 let lbList = [], lbAt = 0;

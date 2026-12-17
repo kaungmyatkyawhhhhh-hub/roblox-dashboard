@@ -30,7 +30,12 @@ const REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard';
 const PRIVATE_REPO = 'kaungmyatkyawhhhhh-hub/roblox-dashboard-private';
 const PRIVATE_BRANCH = 'data';
 const SESSION_MS = 4 * 3600 * 1000;
-const PRIVATE_PATH = /^\/private\/(ai\.json|arc\.json|shots\/[0-9a-f]{16}\.(?:jpg|png|webp))$/;
+const PRIVATE_PATH = /^\/private\/(ai\.json|arc\.json|arc-messages\.json|shots\/[0-9a-f]{16}\.(?:jpg|png|webp))$/;
+// CEO messages from the Development Company tab: written once (create-only, keyed by the page's random
+// id) to the private repo's `ceo` branch, signed with CEO_RELAY_KEY. worker.py on the CEO's PC checks the
+// signature and posts each one into ARC-COMMAND exactly once. Needs PRIVATE_REPO_TOKEN with Contents: write.
+const STAFF = ['CL-001', 'CL-002', 'CL-003', 'CL-004', 'CL-005', 'CL-006'];
+let sends = { n: 0, until: 0 };
 const TYPES = { json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const fails = new Map();          // ip -> { n, until }  (best effort: per worker instance)
 let failsAll = { n: 0, until: 0 };
@@ -102,6 +107,7 @@ async function privateRoute(request, env, url) {
     if (m && await checkSession(request, env)) revoked.add(m[1]);
     return privJson({ ok: true }, 200, request, env);
   }
+  if (url.pathname === '/ceo/send' && request.method === 'POST') return ceoSend(request, env);
   const pm = PRIVATE_PATH.exec(url.pathname);
   if (!pm || request.method !== 'GET') return privJson({ error: 'Not found' }, 404, request, env);
   if (!(await checkSession(request, env))) return privJson({ error: 'Sign in required' }, 401, request, env);
@@ -134,7 +140,7 @@ export default {
 
   async fetch(request, env = {}, ctx) {
     const url0 = new URL(request.url);
-    if (url0.pathname.startsWith('/auth/') || url0.pathname.startsWith('/private/')) return privateRoute(request, env, url0);
+    if (/^\/(auth|private|ceo)\//.test(url0.pathname)) return privateRoute(request, env, url0);
     const cors = { 'access-control-allow-origin': ALLOWED_ORIGIN, vary: 'origin' };
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });
@@ -254,4 +260,38 @@ function seconds(d) {
   const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d || '');
   if (!m) return Infinity;
   return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0);
+}
+
+async function ceoSend(request, env) {
+  if (!(await checkSession(request, env))) return privJson({ error: 'Sign in required' }, 401, request, env);
+  if (!env.CEO_RELAY_KEY || String(env.CEO_RELAY_KEY).length < 32) return privJson({ error: 'Sending is not set up yet (CEO_RELAY_KEY missing on the worker).' }, 503, request, env);
+  const t = Date.now();
+  if (t >= sends.until) sends = { n: 0, until: t + 3600e3 };
+  if (++sends.n > 30) return privJson({ error: 'Too many messages this hour.' }, 429, request, env);
+  let b;
+  try { b = await request.json(); } catch { return privJson({ error: 'Bad request' }, 400, request, env); }
+  const id = String(b.client_id || ''), to = String(b.to || ''), kind = b.kind === 'task' ? 'task' : 'message';
+  const subject = String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
+  const body = String(b.body || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) return privJson({ error: 'Bad message id' }, 400, request, env);
+  if (!STAFF.includes(to) && !(to === 'ALL' && kind === 'message')) return privJson({ error: 'Pick one employee (tasks need exactly one owner).' }, 400, request, env);
+  if (!body || body.length > 8000) return privJson({ error: 'Write a message (up to 8000 characters).' }, 400, request, env);
+  const at = new Date(t).toISOString();
+  const day = at.slice(0, 10).replace(/-/g, '');
+  const msg_id = `CEO-${day}-${id.slice(0, 8)}`;
+  const rec = { v: 1, client_id: id, msg_id, to, kind, subject, body, at };
+  const canon = [rec.v, id, msg_id, to, kind, subject, at, b64u(await crypto.subtle.digest('SHA-256', enc.encode(body)))].join('\n');
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(env.CEO_RELAY_KEY).trim()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  rec.sig = b64u(await crypto.subtle.sign('HMAC', key, enc.encode(canon)));
+  const content = btoa(String.fromCharCode(...enc.encode(JSON.stringify(rec))));
+  const res = await fetch(`https://api.github.com/repos/${PRIVATE_REPO}/contents/ceo/${id}.json`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${String(env.PRIVATE_REPO_TOKEN).trim()}`, accept: 'application/vnd.github+json',
+      'x-github-api-version': '2022-11-28', 'user-agent': 'roblox-dashboard-private/1.0', 'content-type': 'application/json' },
+    body: JSON.stringify({ message: `CEO ${kind} ${msg_id} -> ${to}`, content, branch: 'ceo' }),   // no sha: create only, never overwrite
+  });
+  if (res.status === 201) return privJson({ ok: true, msg_id, status: 'queued' }, 200, request, env);
+  if (res.status === 422) return privJson({ ok: true, msg_id, status: 'duplicate' }, 200, request, env);   // same id already queued
+  if (res.status === 403 || res.status === 404) return privJson({ error: 'The worker’s GitHub token can’t write yet (needs Contents: Read and write on the private repo).' }, 503, request, env);
+  return privJson({ error: `Private storage returned ${res.status}` }, 502, request, env);
 }
