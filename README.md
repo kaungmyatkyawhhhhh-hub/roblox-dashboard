@@ -100,3 +100,7 @@ writes each message once, as `ceo/<random id>.json` on the private repo's `ceo` 
 PC checks the signature and posts it into ARC-COMMAND as `from: CEO` (signed again with a local key,
 so a file merely claiming to be from the CEO is rejected). Needs `PRIVATE_REPO_TOKEN` with
 Contents: Read and write on the private repo only.
+
+The site password is shared with viewers, so it never allows sending. Only a session opened with the
+separate `CEO_CODE` secret (at least 16 characters) carries the `ceo` capability inside the signed token;
+`/ceo/send` refuses every other session with 403. Viewers can read, and only read.

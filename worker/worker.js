@@ -56,7 +56,7 @@ function privJson(body, status, request, env) {
   return new Response(JSON.stringify(body), { status, headers: { ...privHeaders(request, env), 'content-type': 'application/json' } });
 }
 async function sessionKey(env) {
-  const raw = await crypto.subtle.digest('SHA-256', enc.encode(`v1\u0000${env.DASHBOARD_PASSWORD}\u0000${env.PRIVATE_REPO_TOKEN}`));
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode(`v1\u0000${env.DASHBOARD_PASSWORD}\u0000${env.PRIVATE_REPO_TOKEN}\u0000${env.CEO_CODE || ''}`));
   return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 async function sign(env, payload) { return b64u(await crypto.subtle.sign('HMAC', await sessionKey(env), enc.encode(`session.${payload}`))); }
@@ -66,7 +66,7 @@ async function checkSession(request, env) {
   if (revoked.has(m[2])) return false;
   const good = await sign(env, m[1]);
   if (!sameBytes(enc.encode(good), enc.encode(m[2]))) return false;
-  try { const { exp } = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof exp === 'number' && Date.now() < exp; } catch { return false; }
+  try { const p = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof p.exp === 'number' && Date.now() < p.exp ? p : false; } catch { return false; }
 }
 
 async function privateRoute(request, env, url) {
@@ -85,22 +85,27 @@ async function privateRoute(request, env, url) {
     if ((f && f.n >= 5 && t < f.until) || (failsAll.n >= 30 && t < failsAll.until)) {
       return privJson({ error: 'Too many wrong passwords. Wait 15 minutes.' }, 429, request, env);
     }
-    let pw = '';
-    try { const b = await request.json(); pw = typeof b.password === 'string' ? b.password.slice(0, 200) : ''; } catch {}
+    let pw = '', code = '';
+    try { const b = await request.json(); pw = typeof b.password === 'string' ? b.password.slice(0, 200) : ''; code = typeof b.ceo_code === 'string' ? b.ceo_code.trim().slice(0, 200) : ''; } catch {}
     const k = await crypto.subtle.importKey('raw', enc.encode('pw-compare'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const ok = sameBytes(await crypto.subtle.sign('HMAC', k, enc.encode(pw)), await crypto.subtle.sign('HMAC', k, enc.encode(env.DASHBOARD_PASSWORD)));
+    const same = async (a, b) => sameBytes(await crypto.subtle.sign('HMAC', k, enc.encode(a)), await crypto.subtle.sign('HMAC', k, enc.encode(b)));
+    // The site password is shared with viewers. Sending as the CEO needs a second, separate secret (CEO_CODE):
+    // a session gets the "ceo" capability only when it was opened with that code too. A wrong code is a failed login.
+    const ceoSet = String(env.CEO_CODE || '').trim().length >= 16;
+    const ok = (await same(pw, env.DASHBOARD_PASSWORD)) && (!code || (ceoSet && await same(code, String(env.CEO_CODE).trim())));
     if (!ok) {
       const g = f && t < f.until ? f : { n: 0, until: t + 15 * 60000 };
       g.n++; fails.set(ip, g);
       if (t >= failsAll.until) failsAll = { n: 0, until: t + 15 * 60000 };
       failsAll.n++;
       await new Promise((r) => setTimeout(r, 600));
-      return privJson({ error: 'Wrong password.' }, 401, request, env);
+      return privJson({ error: code ? 'Wrong password or CEO code.' : 'Wrong password.' }, 401, request, env);
     }
     fails.delete(ip);
     const exp = t + SESSION_MS;
-    const payload = b64u(enc.encode(JSON.stringify({ exp, n: b64u(crypto.getRandomValues(new Uint8Array(9))) })));
-    return privJson({ token: `${payload}.${await sign(env, payload)}`, exp }, 200, request, env);
+    const ceo = !!code;
+    const payload = b64u(enc.encode(JSON.stringify({ exp, ceo, n: b64u(crypto.getRandomValues(new Uint8Array(9))) })));
+    return privJson({ token: `${payload}.${await sign(env, payload)}`, exp, ceo }, 200, request, env);
   }
   if (url.pathname === '/auth/logout' && request.method === 'POST') {
     const m = /\.([A-Za-z0-9_-]{20,100})$/.exec(request.headers.get('authorization') || '');
@@ -263,7 +268,9 @@ function seconds(d) {
 }
 
 async function ceoSend(request, env) {
-  if (!(await checkSession(request, env))) return privJson({ error: 'Sign in required' }, 401, request, env);
+  const sess = await checkSession(request, env);
+  if (!sess) return privJson({ error: 'Sign in required' }, 401, request, env);
+  if (sess.ceo !== true) return privJson({ error: 'Read-only session. Sending needs the CEO code at sign-in.' }, 403, request, env);
   if (!env.CEO_RELAY_KEY || String(env.CEO_RELAY_KEY).length < 32) return privJson({ error: 'Sending is not set up yet (CEO_RELAY_KEY missing on the worker).' }, 503, request, env);
   const t = Date.now();
   if (t >= sends.until) sends = { n: 0, until: t + 3600e3 };
